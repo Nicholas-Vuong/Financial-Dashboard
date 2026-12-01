@@ -1,0 +1,9 @@
+# Changelog
+
+One entry per push, newest first. Each entry links to a fuller write-up in `docs/changes/`.
+
+Versions follow `MAJOR.MINOR.PATCH`: a minor bump for new features, a patch bump for fixes and polish.
+
+| Version | Date | Summary | Details |
+| --- | --- | --- | --- |
+| 0.1.0 | 2026-12-01 | First draft of the dashboard: eight pages, sample data, browser-only storage | [0.1.0](docs/changes/0.1.0-first-draft.md) |

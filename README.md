@@ -60,6 +60,10 @@ Routing is a plain hash (`#overview`, `#cards`, …), so the single-file build w
 - **Contribution limits** on 401(k), Roth IRA and HSA are the 2026 under-50 figures in `src/lib/meta.ts`.
 - **Chart colors** are a fixed categorical order checked for colorblind separation against the dark chart surface. Categories keep their color under any filter; smaller categories fold into "Everything else".
 
+## Version history
+
+See [CHANGELOG.md](CHANGELOG.md). Each push adds a row there and a write-up in `docs/changes/`.
+
 ## Ideas for next steps
 
 - Bank and card sync (e.g. Plaid) or CSV/OFX import instead of manual entry
