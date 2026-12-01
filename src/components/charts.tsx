@@ -1,18 +1,18 @@
-import { ChartColumn, ChartLine } from 'lucide-react'
+import { ArrowLeft, ChartColumn, ChartLine } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { fmtDate, fmtDateFull, monthLabel, monthShort } from '../lib/dates'
 import { moneyCompact, pct } from '../lib/format'
 import { useMoney, useStore } from '../store'
-import type { ChartKind } from '../types'
-import { Legend, Panel, cn } from './ui'
+import type { ChartKind, ChartView } from '../types'
+import { Panel, Segmented, cn } from './ui'
 
 /** Shared chart chrome: hairline solid grid, recessive axes, ink-colored text. */
 export const GRID = { stroke: '#211d30', vertical: false } as const
 export const AXIS = { tickLine: false, axisLine: false, tick: { fill: '#857f9e', fontSize: 11 } } as const
 export const X_AXIS = { ...AXIS, axisLine: { stroke: '#2e2942' }, tickMargin: 8 } as const
 export const CURSOR_LINE = { stroke: '#4a4366', strokeWidth: 1 } as const
-export const CURSOR_BAND = { fill: 'rgb(157 123 255 / 0.07)' } as const
+export const CURSOR_BAND = { fill: 'rgb(157 123 255 / 0.07)', stroke: 'none' } as const
 export const SURFACE = '#110f1a'
 
 export const monthTick = (m: string) => monthShort(m)
@@ -97,14 +97,17 @@ interface SeriesChartProps {
   valueFormat?: (v: number, key: string) => string
   labelFormat?: (l: string | number) => string
   yWidth?: number
+  /** Key of a series to bring forward; the others recede. */
+  highlight?: string | null
 }
 
 /**
  * The time-series chart used across the app. `kind` switches the form without
  * changing the data: columns, or lines (stacked areas when the series form a whole).
  */
-export function SeriesChart({ data: raw, series, kind, stacked, xKey = 'month', height = 280, xFormat = monthTick, yFormat, valueFormat, labelFormat, yWidth = 52 }: SeriesChartProps) {
+export function SeriesChart({ data: raw, series, kind, stacked, xKey = 'month', height = 280, xFormat = monthTick, yFormat, valueFormat, labelFormat, yWidth = 52, highlight }: SeriesChartProps) {
   const { hidden } = useMoney()
+  const dim = (key: string) => !!highlight && highlight !== key
   // A month with nothing in a series is a zero, not a gap: without this, stacked areas break apart.
   const data = useMemo(() => raw.map((row) => ({ ...Object.fromEntries(series.map((s) => [s.key, 0])), ...row })), [raw, series])
   const margin = { top: 8, right: 12, bottom: 0, left: 0 }
@@ -125,9 +128,9 @@ export function SeriesChart({ data: raw, series, kind, stacked, xKey = 'month', 
           {tip}
           {series.map((s) =>
             stacked ? (
-              <Bar key={s.key} dataKey={s.key} name={s.label} stackId="stack" fill={s.color} stroke={SURFACE} strokeWidth={2} maxBarSize={24} isAnimationActive={false} />
+              <Bar key={s.key} dataKey={s.key} name={s.label} stackId="stack" fill={s.color} fillOpacity={dim(s.key) ? 0.18 : 1} stroke={SURFACE} strokeWidth={2} maxBarSize={24} isAnimationActive={false} />
             ) : (
-              <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color} radius={[4, 4, 0, 0]} maxBarSize={single ? 24 : 20} isAnimationActive={false} />
+              <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color} fillOpacity={dim(s.key) ? 0.18 : 1} radius={[4, 4, 0, 0]} maxBarSize={single ? 24 : 20} isAnimationActive={false} />
             ),
           )}
         </BarChart>
@@ -144,7 +147,21 @@ export function SeriesChart({ data: raw, series, kind, stacked, xKey = 'month', 
           {y}
           {tip}
           {series.map((s) => (
-            <Area key={s.key} type="linear" dataKey={s.key} name={s.label} stackId="stack" stroke={SURFACE} strokeWidth={2} fill={s.color} fillOpacity={0.6} isAnimationActive={false} activeDot={false} />
+            // Light bands under a thin colored line: the layers stay readable instead of merging into one block.
+            <Area
+              key={s.key}
+              type="linear"
+              dataKey={s.key}
+              name={s.label}
+              stackId="stack"
+              stroke={s.color}
+              strokeWidth={1.5}
+              strokeOpacity={dim(s.key) ? 0.25 : 1}
+              fill={s.color}
+              fillOpacity={dim(s.key) ? 0.04 : highlight === s.key ? 0.42 : 0.16}
+              isAnimationActive={false}
+              activeDot={false}
+            />
           ))}
         </AreaChart>
       </ResponsiveContainer>
@@ -199,6 +216,7 @@ export function SeriesChart({ data: raw, series, kind, stacked, xKey = 'month', 
             name={s.label}
             stroke={s.color}
             strokeWidth={2}
+            strokeOpacity={dim(s.key) ? 0.22 : 1}
             strokeLinecap="round"
             isAnimationActive={false}
             dot={dotted ? { r: 3, fill: s.color, stroke: SURFACE, strokeWidth: 2 } : false}
@@ -242,35 +260,219 @@ export function KindToggle({ value, onChange }: { value: ChartKind; onChange: (k
   )
 }
 
-/** A titled chart with its bar/line switch in the corner and a legend when there is more than one series. */
-export function ChartPanel({
-  id,
-  title,
-  subtitle,
-  defaultKind,
-  className,
-  empty = 'Nothing to chart in this range yet.',
-  ...chart
-}: Omit<SeriesChartProps, 'kind'> & { id: string; title: string; subtitle?: ReactNode; defaultKind: ChartKind; className?: string; empty?: string }) {
+/** The viewer's saved total / separate / combined choice for a chart. */
+export function useChartView(id: string, fallback: ChartView): [ChartView, (v: ChartView) => void] {
+  const view = useStore((s) => s.chartViews[id]) ?? fallback
+  const set = useStore((s) => s.setChartView)
+  return [view, (v) => set(id, v)]
+}
+
+const TOTAL_COLOR = '#9d7bff'
+const num = (v: unknown) => (typeof v === 'number' ? v : 0)
+
+type ChartPanelProps = Omit<SeriesChartProps, 'kind' | 'highlight'> & {
+  id: string
+  title: string
+  subtitle?: ReactNode
+  defaultKind: ChartKind
+  className?: string
+  empty?: string
+  /** Name for the summed series, e.g. "Total spending". Only used when the series are stacked. */
+  totalLabel?: string
+  /** How one series is boiled down to a single figure: added up over the span, or its latest value (for balances). */
+  summary?: 'sum' | 'last'
+}
+
+/**
+ * A titled chart. With several series it offers three ways to look at them:
+ *  - Total: the series added into one clean line or set of columns (stacked data only, and the default there)
+ *  - Separate: one small chart per series, each on its own scale; selecting one enlarges it
+ *  - Combined: everything on one plot, where the legend can bring a single series forward
+ */
+export function ChartPanel({ id, title, subtitle, defaultKind, className, empty = 'Nothing to chart in this range yet.', totalLabel = 'Total', summary = 'sum', ...chart }: ChartPanelProps) {
+  const { m } = useMoney()
   const [kind, setKind] = useChartKind(id, defaultKind)
-  const hasData = chart.data.some((row) => chart.series.some((s) => typeof row[s.key] === 'number' && row[s.key] !== 0))
+  const multi = chart.series.length > 1
+  const [saved, setView] = useChartView(id, chart.stacked ? 'total' : 'all')
+  // "Total" only means something when the series add up to a whole.
+  const view: ChartView = !multi ? 'all' : saved === 'total' && !chart.stacked ? 'all' : saved
+  const [focus, setFocus] = useState<string | null>(null)
+  const [highlight, setHighlight] = useState<string | null>(null)
+  const height = chart.height ?? 280
+  const fmt = chart.valueFormat ?? ((v: number) => m(v))
+
+  const hasData = chart.data.some((row) => chart.series.some((s) => num(row[s.key]) !== 0))
+  const totals = useMemo(() => chart.data.map((row) => ({ ...row, __total: chart.series.reduce((a, s) => a + num(row[s.key]), 0) })), [chart.data, chart.series])
+  const figure = (key: string, rows: Record<string, number | string>[] = chart.data) => (summary === 'last' ? num(rows[rows.length - 1]?.[key]) : rows.reduce((a, r) => a + num(r[key]), 0))
+  const ranked = useMemo(() => [...chart.series].sort((a, b) => figure(b.key) - figure(a.key)), [chart.series, chart.data, summary])
+  const focused = view === 'split' ? chart.series.find((s) => s.key === focus) : undefined
+
+  const views: { value: ChartView; label: string }[] = chart.stacked
+    ? [{ value: 'total', label: 'Total' }, { value: 'split', label: 'Separate' }, { value: 'all', label: 'Combined' }]
+    : [{ value: 'all', label: 'Together' }, { value: 'split', label: 'Separate' }]
+
   return (
-    <Panel className={className} title={title} subtitle={subtitle} action={<KindToggle value={kind} onChange={setKind} />}>
-      {hasData ? (
+    <Panel
+      className={className}
+      title={title}
+      subtitle={subtitle}
+      action={
         <>
-          <SeriesChart {...chart} kind={kind} />
-          {chart.series.length > 1 && (
-            <div className="mt-3">
-              <Legend items={chart.series.map((s) => ({ label: s.label, color: s.color }))} />
-            </div>
+          {multi && (
+            <Segmented
+              size="sm"
+              label="Chart view"
+              value={view}
+              onChange={(v) => {
+                setView(v)
+                setFocus(null)
+                setHighlight(null)
+              }}
+              options={views}
+            />
           )}
+          <KindToggle value={kind} onChange={setKind} />
         </>
-      ) : (
-        <p className="grid place-items-center text-center text-[13px] text-fg-3" style={{ height: chart.height ?? 280 }}>
+      }
+    >
+      {!hasData ? (
+        <p className="grid place-items-center text-center text-[13px] text-fg-3" style={{ height }}>
           {empty}
         </p>
+      ) : view === 'total' ? (
+        <SeriesChart {...chart} data={totals} series={[{ key: '__total', label: totalLabel, color: TOTAL_COLOR }]} stacked={false} kind={kind} />
+      ) : view === 'split' && focused ? (
+        <div>
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <button type="button" onClick={() => setFocus(null)} className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2.5 text-[13px] font-medium text-fg-2 hover:text-fg">
+              <ArrowLeft size={14} /> All {chart.series.length}
+            </button>
+            <span className="flex items-center gap-2 text-sm font-medium">
+              <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: focused.color }} />
+              {focused.label}
+            </span>
+            <span className="num ml-auto font-display text-lg font-semibold tracking-tight">{fmt(figure(focused.key), focused.key)}</span>
+          </div>
+          <SeriesChart {...chart} series={[focused]} stacked={false} kind={kind} height={height - 44} />
+        </div>
+      ) : view === 'split' ? (
+        <div>
+          <ul className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2', chart.series.length > 4 && 'lg:grid-cols-3')}>
+            {ranked.map((s) => (
+              <li key={s.key}>
+                <MiniChart s={s} data={chart.data} kind={kind} xKey={chart.xKey ?? 'month'} rest={fmt(figure(s.key), s.key)} restLabel={summary === 'last' ? 'Latest' : 'Total'} fmt={fmt} labelFormat={chart.labelFormat} fromZero={summary === 'sum'} plotHeight={chart.series.length <= 2 ? height - 96 : chart.series.length <= 4 ? 104 : 64} onOpen={() => setFocus(s.key)} />
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-fg-3">Each graph has its own scale. Select one to enlarge it.</p>
+        </div>
+      ) : (
+        <>
+          <SeriesChart {...chart} kind={kind} highlight={highlight} />
+          {multi && (
+            <ul className="mt-3 flex flex-wrap gap-x-1 gap-y-1">
+              {chart.series.map((s) => (
+                <li key={s.key}>
+                  <button
+                    type="button"
+                    aria-pressed={highlight === s.key}
+                    onClick={() => setHighlight(highlight === s.key ? null : s.key)}
+                    className={cn('press flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs', highlight === s.key ? 'bg-white/8 text-fg' : highlight ? 'text-fg-3 hover:text-fg-2' : 'text-fg-2 hover:bg-white/5 hover:text-fg')}
+                  >
+                    <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: s.color, opacity: highlight && highlight !== s.key ? 0.35 : 1 }} />
+                    {s.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </Panel>
+  )
+}
+
+const defaultLabel = (l: string | number) => (/^\d{4}-\d{2}$/.test(String(l)) ? monthLabel(String(l)) : String(l))
+
+/**
+ * One series as a small chart of its own. There is no floating tooltip: hovering moves the
+ * figure in the card's corner to the point under the pointer, and it returns to the summary on leave.
+ */
+function MiniChart({
+  s,
+  data,
+  kind,
+  xKey,
+  rest,
+  restLabel,
+  fmt,
+  labelFormat = defaultLabel,
+  fromZero,
+  plotHeight,
+  onOpen,
+}: {
+  s: SeriesDef
+  data: Record<string, number | string>[]
+  kind: ChartKind
+  xKey: string
+  rest: string
+  restLabel: string
+  fmt: (v: number, key: string) => string
+  labelFormat?: (l: string | number) => string
+  fromZero: boolean
+  /** Fewer series get taller plots, so the panel stays filled. */
+  plotHeight: number
+  onOpen: () => void
+}) {
+  const [at, setAt] = useState<number | null>(null)
+  const filled = useMemo(() => data.map((r) => ({ ...r, [s.key]: num(r[s.key]) })), [data, s.key])
+  const point = at !== null ? filled[at] : undefined
+  const gid = `mini-${s.key.replace(/[^a-z0-9]/gi, '')}`
+  const track = {
+    data: filled,
+    margin: { top: 4, right: 2, bottom: 0, left: 2 },
+    onMouseMove: (e: { activeTooltipIndex?: number | string | null; isTooltipActive?: boolean }) => {
+      const i = e?.activeTooltipIndex
+      setAt(e?.isTooltipActive && i !== null && i !== undefined ? Number(i) : null)
+    },
+    onMouseLeave: () => setAt(null),
+  }
+  return (
+    <button type="button" onClick={onOpen} aria-label={`Enlarge ${s.label}`} className="press block w-full rounded-xl border border-line bg-[#0b0a12]/70 p-3 text-left hover:border-[#3a3454]">
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-2 text-[13px] text-fg-2">
+          <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: s.color }} />
+          <span className="truncate">{s.label}</span>
+        </span>
+        <span className="num shrink-0 text-[13px] font-semibold text-fg">{point ? fmt(num(point[s.key]), s.key) : rest}</span>
+      </span>
+      <span className="mt-0.5 block text-right text-[11px] text-fg-3">{point ? labelFormat(point[xKey] as string) : restLabel}</span>
+      <span className="mt-1 block" style={{ height: plotHeight }}>
+        <ResponsiveContainer width="100%" height="100%">
+          {kind === 'bar' ? (
+            <BarChart {...track}>
+              <XAxis dataKey={xKey} hide />
+              <YAxis hide domain={[0, 'auto']} />
+              <Tooltip isAnimationActive={false} cursor={CURSOR_BAND} content={() => null} />
+              <Bar dataKey={s.key} fill={s.color} radius={plotHeight > 100 ? [4, 4, 0, 0] : [2, 2, 0, 0]} maxBarSize={plotHeight > 100 ? 22 : 12} isAnimationActive={false} />
+            </BarChart>
+          ) : (
+            <AreaChart {...track}>
+              <defs>
+                <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={s.color} stopOpacity={0.3} />
+                  <stop offset="100%" stopColor={s.color} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <XAxis dataKey={xKey} hide />
+              <YAxis hide domain={fromZero ? [0, 'auto'] : ['dataMin', 'dataMax']} padding={fromZero ? undefined : { top: 4, bottom: 4 }} />
+              <Tooltip isAnimationActive={false} cursor={CURSOR_LINE} content={() => null} />
+              <Area type="monotone" dataKey={s.key} stroke={s.color} strokeWidth={2} strokeLinecap="round" fill={`url(#${gid})`} isAnimationActive={false} dot={false} activeDot={{ r: 3.5, fill: s.color, stroke: '#0b0a12', strokeWidth: 2 }} />
+            </AreaChart>
+          )}
+        </ResponsiveContainer>
+      </span>
+    </button>
   )
 }
 

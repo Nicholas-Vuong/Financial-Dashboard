@@ -77,6 +77,8 @@ export default function Investments() {
           subtitle="Value minus debt at each month end, last 12 months"
           defaultKind="line"
           stacked
+          totalLabel="Net value"
+          summary="last"
           data={series}
           series={present.map((t) => ({ key: t.id, label: t.label, color: t.color }))}
         />

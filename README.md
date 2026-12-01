@@ -34,7 +34,7 @@ Other scripts:
 | **Budget** | Per-category limits you edit in place; a ring chart of each category's share of the budget (limits or actual spending); needs vs wants; 50/30/20, 60/20/20 and 70/20/10 rules with one-click rebalancing |
 | **Investments** | 401(k), Roth IRA, brokerage, HSA, real estate (value minus mortgage), cash, crypto and other; growth by type; contribution-limit tracking |
 | **Cards** | Activate or deactivate cards; compare by travel, stays, groceries, dining, gas, shopping, entertainment or your own spending mix, optionally against cards you don't have; see which card to use and what you left on the table |
-| **Analytics** | Spending, cash flow, net worth and card usage. Every chart has a bar/line switch that remembers your choice |
+| **Analytics** | Spending, cash flow, net worth and card usage. Every chart has a bar/line switch, and charts with several series can be viewed as a total, as one graph per series, or combined |
 | **Preferences** | Reached from the profile chip: display name, hide amounts, backup/restore as JSON, reload sample data, start empty |
 
 The date-range control in the top bar (this month, last month, 3M, 6M, 1Y) drives Overview, Transactions, Income, Cards and Analytics. The eye button masks every dollar amount.

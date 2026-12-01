@@ -64,6 +64,7 @@ export default function Income() {
           subtitle="Gross pay by month, split into take-home and withholdings"
           defaultKind="bar"
           stacked
+          totalLabel="Gross pay"
           data={monthly}
           series={INCOME_PARTS.map((p) => ({ key: p.key, label: p.label, color: p.color }))}
         />

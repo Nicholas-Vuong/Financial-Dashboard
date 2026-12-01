@@ -106,6 +106,9 @@ export type PeriodKey = 'this-month' | 'last-month' | '3m' | '6m' | '12m'
 
 export type ChartKind = 'bar' | 'line'
 
+/** How a chart with several series is shown: summed into one, one small chart each, or all on one plot. */
+export type ChartView = 'total' | 'split' | 'all'
+
 export interface FinanceData {
   paychecks: Paycheck[]
   transactions: Transaction[]

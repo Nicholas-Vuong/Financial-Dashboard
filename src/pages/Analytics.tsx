@@ -105,6 +105,7 @@ function Spending() {
           subtitle={`By category, ${monthLabel(months[0])} to ${monthLabel(months[months.length - 1])}`}
           defaultKind="bar"
           stacked
+          totalLabel="Total spending"
           data={monthly}
           series={series}
         />
@@ -256,6 +257,8 @@ function NetWorth() {
           subtitle={`Value minus debt at each month end, ${span}`}
           defaultKind="line"
           stacked
+          totalLabel="Net worth"
+          summary="last"
           data={plotted}
           series={present.map((t) => ({ key: t.id, label: t.label, color: t.color }))}
         />
@@ -263,6 +266,7 @@ function NetWorth() {
           id="an-assets-debt"
           title="Assets and debt"
           subtitle="What you own against what you owe"
+          summary="last"
           defaultKind="line"
           data={plotted}
           series={[
@@ -324,6 +328,7 @@ function CardUsage() {
           subtitle={`${monthLabel(months[0])} to ${monthLabel(months[months.length - 1])}`}
           defaultKind="bar"
           stacked
+          totalLabel="Card spending"
           data={monthly}
           series={used}
           empty="No card spending in these months."

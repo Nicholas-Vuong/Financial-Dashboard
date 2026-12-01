@@ -5,7 +5,7 @@ import { buildSeed } from './data/seed'
 import { buildExpenses } from './lib/analytics'
 import { daysInMonth, monthKey, periodRange, previousRange, today } from './lib/dates'
 import { money, money2, moneyCompact, uid } from './lib/format'
-import type { Bill, CategoryId, ChartKind, CreditCard, FinanceData, InvestmentAccount, Paycheck, PeriodKey, Transaction } from './types'
+import type { Bill, CategoryId, ChartKind, ChartView, CreditCard, FinanceData, InvestmentAccount, Paycheck, PeriodKey, Transaction } from './types'
 
 // Storage can be blocked (private windows, sandboxed previews); the app must still run.
 const memory = new Map<string, string>()
@@ -40,8 +40,11 @@ interface Store extends FinanceData {
   isDemo: boolean
   /** The viewer's bar-or-line choice per chart, keyed by chart id. */
   chartKinds: Record<string, ChartKind>
+  /** The viewer's total / separate / combined choice per chart. */
+  chartViews: Record<string, ChartView>
 
   setChartKind: (id: string, kind: ChartKind) => void
+  setChartView: (id: string, view: ChartView) => void
   setPeriod: (p: PeriodKey) => void
   toggleHide: () => void
   setProfileName: (n: string) => void
@@ -78,8 +81,10 @@ export const useStore = create<Store>()(
       hideAmounts: false,
       isDemo: true,
       chartKinds: {},
+      chartViews: {},
 
       setChartKind: (id, kind) => set((s) => ({ chartKinds: { ...s.chartKinds, [id]: kind } })),
+      setChartView: (id, view) => set((s) => ({ chartViews: { ...s.chartViews, [id]: view } })),
       setPeriod: (period) => set({ period }),
       toggleHide: () => set((s) => ({ hideAmounts: !s.hideAmounts })),
       setProfileName: (profileName) => set({ profileName }),
@@ -146,8 +151,9 @@ export const useStore = create<Store>()(
         }
         return s as never
       },
-      partialize: ({ paychecks, transactions, accounts, bills, budgets, cards, profileName, period, hideAmounts, isDemo, chartKinds }) => ({
+      partialize: ({ paychecks, transactions, accounts, bills, budgets, cards, profileName, period, hideAmounts, isDemo, chartKinds, chartViews }) => ({
         chartKinds,
+        chartViews,
         paychecks,
         transactions,
         accounts,
