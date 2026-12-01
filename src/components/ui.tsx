@@ -1,5 +1,6 @@
 import { ArrowDownRight, ArrowUpRight, Check, Minus, X, type LucideIcon } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { motion, useDragControls } from 'motion/react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
 import { clamp } from '../lib/format'
 import { CAT, SERIES_OTHER } from '../lib/meta'
 import type { CategoryId } from '../types'
@@ -284,6 +285,26 @@ export function Field({ label, hint, children, className }: { label: string; hin
 
 // ── Modal ───────────────────────────────────────────────────────────────────
 
+/** Strong ease-out for anything entering or leaving; the drawer curve for sheets. */
+export const EASE_OUT = [0.23, 1, 0.32, 1] as const
+export const EASE_DRAWER = [0.32, 0.72, 0, 1] as const
+
+export function useMedia(query: string) {
+  const [match, setMatch] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(query)
+    const on = () => setMatch(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [query])
+  return match
+}
+
+/**
+ * A dialog on desktop, a bottom sheet on phones. Render it inside <AnimatePresence>
+ * so it can leave as well as enter. The sheet can be dragged down by its handle and
+ * dismisses on distance or on a quick flick.
+ */
 export function Modal({
   title,
   subtitle,
@@ -300,6 +321,8 @@ export function Modal({
   wide?: boolean
 }) {
   const titleId = useId()
+  const phone = useMedia('(max-width: 639px)')
+  const drag = useDragControls()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -311,17 +334,43 @@ export function Modal({
     }
   }, [onClose])
   return (
-    <div className="enter-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div
+    <motion.div
+      className="fixed inset-0 z-50 flex items-end justify-center overflow-hidden bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.18, ease: EASE_OUT } }}
+      transition={{ duration: 0.25, ease: EASE_OUT }}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <motion.div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          'enter-dialog flex max-h-[92dvh] w-full flex-col rounded-t-3xl border border-line bg-surface shadow-[0_40px_120px_-20px_rgb(0_0_0/0.9),0_0_0_1px_rgb(157_123_255/0.08)] sm:rounded-3xl',
+          'flex max-h-[92dvh] w-full flex-col rounded-t-3xl border border-line bg-surface shadow-[0_40px_120px_-20px_rgb(0_0_0/0.9),0_0_0_1px_rgb(157_123_255/0.08)] sm:rounded-3xl',
           wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
         )}
+        // The sheet rises by its own height; the dialog scales from the center, since it has no trigger to grow from.
+        initial={phone ? { y: '100%' } : { opacity: 0, scale: 0.96 }}
+        animate={phone ? { y: 0 } : { opacity: 1, scale: 1 }}
+        exit={phone ? { y: '100%', transition: { duration: 0.28, ease: EASE_DRAWER } } : { opacity: 0, scale: 0.98, transition: { duration: 0.16, ease: EASE_OUT } }}
+        transition={phone ? { duration: 0.45, ease: EASE_DRAWER } : { duration: 0.24, ease: EASE_OUT }}
+        drag={phone ? 'y' : false}
+        dragControls={drag}
+        dragListener={false}
+        dragConstraints={{ top: 0, bottom: 0 }}
+        // Follows the finger 1:1 on the way down; resists, rather than stops, on the way up.
+        dragElastic={{ top: 0.06, bottom: 1 }}
+        // A released sheet that is not dismissed returns quickly and without wobble.
+        dragTransition={{ bounceStiffness: 520, bounceDamping: 42 }}
+        onDragEnd={(_, info) => {
+          if (info.offset.y > 110 || (info.offset.y > 12 && info.velocity.y > 420)) onClose()
+        }}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-line-soft px-6 py-4">
+        <div className="grid touch-none place-items-center pb-1 pt-2.5 sm:hidden" style={{ cursor: 'grab' }} onPointerDown={(e) => drag.start(e)}>
+          <span className="h-1 w-9 rounded-full bg-white/20" />
+        </div>
+        <header className="flex items-start justify-between gap-4 border-b border-line-soft px-6 pb-4 pt-2 sm:pt-4">
           <div>
             <h2 id={titleId} className="font-display text-base font-semibold tracking-tight">
               {title}
@@ -332,8 +381,53 @@ export function Modal({
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
         {footer && <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line-soft px-6 py-4">{footer}</footer>}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+  )
+}
+
+/**
+ * A destructive action that needs a deliberate hold instead of a second dialog.
+ * A red copy of the label is revealed left to right while held; letting go early snaps it back.
+ */
+export function HoldButton({ onConfirm, icon: Icon, children, holdMs = 1500 }: { onConfirm: () => void; icon?: LucideIcon; children: ReactNode; holdMs?: number }) {
+  const [holding, setHolding] = useState(false)
+  const label = (
+    <>
+      {Icon && <Icon size={16} strokeWidth={2.2} />}
+      {children}
+    </>
+  )
+  return (
+    <button
+      type="button"
+      className="press relative inline-flex h-10 shrink-0 select-none items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-[10px] border border-down/25 bg-down/10 px-3.5 text-sm font-medium text-down hover:bg-down/15"
+      style={{ touchAction: 'none', WebkitTouchCallout: 'none' } as CSSProperties}
+      onPointerDown={() => setHolding(true)}
+      onPointerUp={() => setHolding(false)}
+      onPointerLeave={() => setHolding(false)}
+      onPointerCancel={() => setHolding(false)}
+      onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && setHolding(true)}
+      onKeyUp={() => setHolding(false)}
+      onBlur={() => setHolding(false)}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {label}
+      <span
+        aria-hidden
+        data-holding={holding}
+        className="hold-fill absolute inset-0 flex items-center justify-center gap-1.5 bg-down text-[#1a0508]"
+        style={{ '--hold': `${holdMs}ms` } as CSSProperties}
+        onTransitionEnd={(e) => {
+          if (e.propertyName === 'clip-path' && holding) {
+            setHolding(false)
+            onConfirm()
+          }
+        }}
+      >
+        {label}
+      </span>
+    </button>
   )
 }
 
@@ -446,15 +540,15 @@ export function SegBar({ segments, height = 12 }: { segments: { key: string; lab
 
 export function Empty({ icon: Icon, title, body, action }: { icon: LucideIcon; title: string; body: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+    <div className="stagger flex flex-col items-center gap-3 px-6 py-12 text-center">
       <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent/10 text-accent">
         <Icon size={22} />
       </span>
-      <div>
+      <div style={{ '--delay': '60ms' } as CSSProperties}>
         <p className="font-display text-[15px] font-semibold">{title}</p>
         <p className="mx-auto mt-1 max-w-sm text-[13px] text-fg-3">{body}</p>
       </div>
-      {action}
+      {action && <div style={{ '--delay': '110ms' } as CSSProperties}>{action}</div>}
     </div>
   )
 }

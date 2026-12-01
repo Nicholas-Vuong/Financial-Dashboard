@@ -234,52 +234,72 @@ button:disabled {
   }
 }
 
-/* Menus grow out of the button that opened them. */
-.enter-menu {
-  transform-origin: top right;
-  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
-  @starting-style {
-    opacity: 0;
-    transform: scale(0.96);
-  }
+/*
+ * Menus, dialogs, the phone drawer and toasts enter and leave through Motion (see
+ * components/ui.tsx and App.tsx) so their exits can be animated and interrupted.
+ */
+
+/* While a dialog is open the app behind it steps back a little: dim to focus. */
+.shell {
+  transition: transform 320ms var(--ease-out);
+}
+.shell[data-pushed='true'] {
+  transform: scale(0.985);
 }
 
-/* Dialogs are not anchored to a trigger, so they scale from the center. */
-.enter-dialog {
-  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
-  @starting-style {
+/* The top bar has no divider until content actually scrolls underneath it. */
+.topbar {
+  border-bottom: 1px solid transparent;
+  transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+.topbar[data-scrolled='true'] {
+  border-bottom-color: var(--color-line-soft);
+  background-color: rgb(6 5 10 / 0.72);
+  box-shadow: 0 16px 32px -24px rgb(0 0 0 / 0.9);
+}
+
+/*
+ * Opening the app: one entrance for the page, played once per visit. The first block
+ * leads and travels furthest; the rest follow with smaller moves and shrinking gaps,
+ * so it reads as a wave rather than a queue. Nothing here blocks clicks.
+ */
+@keyframes rise-in {
+  from {
     opacity: 0;
-    transform: scale(0.97);
+    transform: translateY(var(--rise, 8px));
   }
 }
-@media (max-width: 639px) {
-  /* On phones the dialog is a bottom sheet and rises by its own height. */
-  .enter-dialog {
-    transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
-    @starting-style {
-      opacity: 1;
-      transform: translateY(100%);
-    }
-  }
+.first-load > div > * {
+  animation: rise-in 520ms var(--ease-out) both;
+  --rise: 6px;
+  animation-delay: 170ms;
 }
-.enter-backdrop {
-  transition: opacity 200ms var(--ease-out);
-  @starting-style {
-    opacity: 0;
-  }
+.first-load > div > *:nth-child(1) {
+  --rise: 14px;
+  animation-delay: 0ms;
 }
-.enter-drawer {
-  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
-  @starting-style {
-    transform: translateX(-100%);
-  }
+.first-load > div > *:nth-child(2) {
+  --rise: 9px;
+  animation-delay: 70ms;
 }
-.enter-toast {
-  transition: opacity 400ms ease, transform 400ms ease;
-  @starting-style {
-    opacity: 0;
-    transform: translateY(100%);
-  }
+.first-load > div > *:nth-child(3) {
+  animation-delay: 125ms;
+}
+
+/* Empty states are rare, so they get a small entrance of their own. */
+.stagger > * {
+  animation: rise-in 420ms var(--ease-out) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* Hold-to-confirm: the fill is slow while the user is deciding and snaps back on release. */
+.hold-fill {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 200ms var(--ease-out);
+}
+.hold-fill[data-holding='true'] {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path var(--hold, 1500ms) linear;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -287,20 +307,27 @@ button:disabled {
   .press:active:not(:disabled) {
     transform: none;
   }
-  .enter-menu,
-  .enter-dialog,
-  .enter-drawer,
-  .enter-toast {
-    transition: opacity 200ms ease;
-    @starting-style {
-      opacity: 0;
-      transform: none;
-    }
+  .shell[data-pushed='true'] {
+    transform: none;
+  }
+  .first-load > div > *,
+  .stagger > * {
+    --rise: 0px;
+    animation-duration: 200ms;
+    animation-delay: 0ms;
   }
   .slide-pill,
   .bar-fill,
   .knob {
     transition: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .topbar,
+  .topbar[data-scrolled='true'] {
+    background-color: var(--color-bg);
+    backdrop-filter: none;
   }
 }
 

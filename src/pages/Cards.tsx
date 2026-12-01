@@ -90,7 +90,7 @@ export default function Cards() {
             const top = REWARD_CATEGORIES.map((r) => ({ r, v: c.rates[r.id] })).sort((a, b) => b.v - a.v)[0]
             return (
               <li key={c.id} className="flex flex-col gap-3">
-                <CardFace card={c} />
+                <CardFace card={c} interactive />
                 <div className="flex items-center gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 text-[13px] font-medium">
@@ -119,7 +119,7 @@ export default function Cards() {
             <button
               type="button"
               onClick={() => open({ type: 'card' })}
-              className="flex aspect-[1.586] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#37314f] text-[13px] font-medium text-fg-2 transition hover:border-accent/60 hover:bg-accent/6 hover:text-fg"
+              className="press flex aspect-[1.586] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#37314f] text-[13px] font-medium text-fg-2 hover:border-accent/60 hover:bg-accent/6 hover:text-fg"
             >
               <span className="grid h-9 w-9 place-items-center rounded-full bg-accent/12 text-accent-soft">
                 <Plus size={18} />

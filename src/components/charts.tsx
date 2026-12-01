@@ -108,7 +108,7 @@ export function SeriesChart({ data: raw, series, kind, stacked, xKey = 'month', 
   // A month with nothing in a series is a zero, not a gap: without this, stacked areas break apart.
   const data = useMemo(() => raw.map((row) => ({ ...Object.fromEntries(series.map((s) => [s.key, 0])), ...row })), [raw, series])
   const margin = { top: 8, right: 12, bottom: 0, left: 0 }
-  const tip = <Tooltip cursor={kind === 'bar' ? CURSOR_BAND : CURSOR_LINE} content={<ChartTip showTotal={stacked} valueFormat={valueFormat} labelFormat={labelFormat} />} />
+  const tip = <Tooltip isAnimationActive={false} cursor={kind === 'bar' ? CURSOR_BAND : CURSOR_LINE} content={<ChartTip showTotal={stacked} valueFormat={valueFormat} labelFormat={labelFormat} />} />
   const grid = <CartesianGrid {...GRID} />
   const x = <XAxis dataKey={xKey} {...X_AXIS} tickFormatter={xFormat} />
   const y = <YAxis {...AXIS} width={yWidth} tickFormatter={yFormat ?? moneyTick(hidden)} />
@@ -295,6 +295,7 @@ export function NetWorthChart({ data, height = 220 }: { data: { date: string; to
           <XAxis dataKey="date" hide />
           <YAxis hide domain={['dataMin', 'dataMax']} padding={{ top: 8, bottom: 8 }} />
           <Tooltip
+            isAnimationActive={false}
             cursor={{ stroke: 'rgb(255 255 255 / 0.35)', strokeWidth: 1 }}
             content={({ active, payload }) => {
               const row = payload?.[0]?.payload as { date: string; total: number } | undefined

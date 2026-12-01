@@ -41,7 +41,7 @@ The date-range control in the top bar (this month, last month, 3M, 6M, 1Y) drive
 
 ## How it is put together
 
-- **Stack**: Vite, React 19, TypeScript, Tailwind CSS v4, Recharts, Zustand (persisted), lucide-react.
+- **Stack**: Vite, React 19, TypeScript, Tailwind CSS v4, Recharts, Motion, Zustand (persisted), lucide-react.
 - `src/types.ts`: the data model.
 - `src/store.ts`: state, actions and persistence.
 - `src/lib/analytics.ts`: all calculations (bill schedules, unified spending, cash flow, net worth, reward math).
@@ -59,7 +59,7 @@ Routing is a plain hash (`#overview`, `#cards`, …), so the single-file build w
 - **Spending = card transactions + paid bills.** A bill counts toward spending and budgets once it is marked paid.
 - **Contribution limits** on 401(k), Roth IRA and HSA are the 2026 under-50 figures in `src/lib/meta.ts`.
 - **Net worth between balance updates is estimated.** Each account stores dated balances; the value on any other day is a straight line between the two nearest ones.
-- **Motion** follows the design-engineering skill in `.agents/skills/` (installed with `npx skills add emilkowalski/skill`): short ease-out transitions on transform and opacity, press feedback on buttons, no animation on charts or page-to-page navigation beyond a quick fade.
+- **Motion** follows the design-engineering skill pack in `.agents/skills/` (installed with `npx skills add emilkowalski/skill`). What animates, what deliberately does not, and the exact timings are in `docs/changes/0.3.0-motion.md`. Charts and page-to-page navigation stay still on purpose.
 - **Chart colors** are a fixed categorical order checked for colorblind separation against the dark chart surface. Categories keep their color under any filter; smaller categories fold into "Everything else".
 
 ## Version history

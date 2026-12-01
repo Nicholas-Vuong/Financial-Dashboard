@@ -1,7 +1,8 @@
 import { ArrowRight, Check, Receipt, Zap } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useMemo } from 'react'
 import { ChartPanel, NetWorthChart } from '../components/charts'
-import { Badge, Button, CategoryIcon, Delta, Panel, RankBars, StatStrip } from '../components/ui'
+import { Badge, Button, CategoryIcon, Delta, EASE_OUT, Panel, RankBars, StatStrip } from '../components/ui'
 import { byCategory, delta, equity, filterRange, monthlyFlow, netWorthDaily, outstandingBills, total } from '../lib/analytics'
 import { addDays, eachDay, fmtDate, lastMonths, relativeDay } from '../lib/dates'
 import { pct } from '../lib/format'
@@ -106,9 +107,19 @@ export default function Overview() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Panel title="Upcoming bills" subtitle="Unpaid, soonest first" action={<More to="bills">All bills</More>}>
           {due.length ? (
-            <ul className="flex flex-col">
+            <ul className="relative flex flex-col">
+              {/* A paid bill fades out while the rows below slide up into its place. */}
+              <AnimatePresence mode="popLayout" initial={false}>
               {due.slice(0, 5).map((o) => (
-                <li key={`${o.bill.id}${o.month}`} className="flex items-center gap-3 border-t border-line-soft py-2.5 first:border-t-0 first:pt-0 last:pb-0">
+                <motion.li
+                  key={`${o.bill.id}${o.month}`}
+                  layout="position"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.22, ease: EASE_OUT }}
+                  className="flex items-center gap-3 border-t border-line-soft py-2.5 first:border-t-0 first:pt-0 last:pb-0"
+                >
                   <CategoryIcon id={o.bill.category} size={32} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13px] font-medium">{o.bill.name}</p>
@@ -125,8 +136,9 @@ export default function Overview() {
                   <Button size="sm" icon={Check} onClick={() => togglePaid(o.bill.id, o.month)} aria-label={`Mark ${o.bill.name} paid`}>
                     Paid
                   </Button>
-                </li>
+                </motion.li>
               ))}
+              </AnimatePresence>
             </ul>
           ) : (
             <p className="py-8 text-center text-[13px] text-fg-3">Nothing due. Every bill through next month is paid.</p>

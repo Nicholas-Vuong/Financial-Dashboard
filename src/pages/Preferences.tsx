@@ -1,6 +1,6 @@
 import { Copy, Download, EyeOff, RotateCcw, Trash2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { Button, Field, Panel, Toggle } from '../components/ui'
+import { Button, Field, HoldButton, Panel, Toggle } from '../components/ui'
 import { today } from '../lib/dates'
 import { useStore, useUI } from '../store'
 import type { FinanceData } from '../types'
@@ -11,7 +11,6 @@ export default function Preferences() {
   const s = useStore()
   const notify = useUI((u) => u.notify)
   const file = useRef<HTMLInputElement>(null)
-  const [confirm, setConfirm] = useState<'reset' | 'clear' | null>(null)
   const [error, setError] = useState('')
 
   const snapshot = (): FinanceData => ({ paychecks: s.paychecks, transactions: s.transactions, accounts: s.accounts, bills: s.bills, budgets: s.budgets, cards: s.cards })
@@ -119,40 +118,18 @@ export default function Preferences() {
                 <p className="text-sm font-medium">Load sample data</p>
                 <p className="text-[13px] text-fg-3">Replaces everything with a year of example activity{s.isDemo ? '. You are viewing sample data now.' : '.'}</p>
               </div>
-              {confirm === 'reset' ? (
-                <span className="flex items-center gap-2">
-                  <Button variant="ghost" onClick={() => setConfirm(null)}>
-                    Cancel
-                  </Button>
-                  <Button variant="danger" icon={RotateCcw} onClick={() => (s.resetDemo(), setConfirm(null), notify('Sample data loaded'))}>
-                    Replace my data
-                  </Button>
-                </span>
-              ) : (
-                <Button icon={RotateCcw} onClick={() => setConfirm('reset')}>
-                  Load sample data
-                </Button>
-              )}
+              <HoldButton icon={RotateCcw} onConfirm={() => (s.resetDemo(), notify('Sample data loaded'))}>
+                Hold to replace my data
+              </HoldButton>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-medium">Start empty</p>
                 <p className="text-[13px] text-fg-3">Deletes all transactions, paychecks, accounts, bills, budgets and cards so you can enter your own.</p>
               </div>
-              {confirm === 'clear' ? (
-                <span className="flex items-center gap-2">
-                  <Button variant="ghost" onClick={() => setConfirm(null)}>
-                    Cancel
-                  </Button>
-                  <Button variant="danger" icon={Trash2} onClick={() => (s.clearAll(), setConfirm(null), notify('All data deleted'))}>
-                    Delete everything
-                  </Button>
-                </span>
-              ) : (
-                <Button variant="danger" icon={Trash2} onClick={() => setConfirm('clear')}>
-                  Delete all data
-                </Button>
-              )}
+              <HoldButton icon={Trash2} onConfirm={() => (s.clearAll(), notify('All data deleted'))}>
+                Hold to delete everything
+              </HoldButton>
             </div>
           </div>
         </div>
