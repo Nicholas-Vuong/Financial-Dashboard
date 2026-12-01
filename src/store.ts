@@ -3,9 +3,9 @@ import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
 import { buildSeed } from './data/seed'
 import { buildExpenses } from './lib/analytics'
-import { monthKey, periodRange, previousRange, today } from './lib/dates'
+import { daysInMonth, monthKey, periodRange, previousRange, today } from './lib/dates'
 import { money, money2, moneyCompact, uid } from './lib/format'
-import type { Bill, CategoryId, CreditCard, FinanceData, InvestmentAccount, Paycheck, PeriodKey, Transaction } from './types'
+import type { Bill, CategoryId, ChartKind, CreditCard, FinanceData, InvestmentAccount, Paycheck, PeriodKey, Transaction } from './types'
 
 // Storage can be blocked (private windows, sandboxed previews); the app must still run.
 const memory = new Map<string, string>()
@@ -38,7 +38,10 @@ interface Store extends FinanceData {
   period: PeriodKey
   hideAmounts: boolean
   isDemo: boolean
+  /** The viewer's bar-or-line choice per chart, keyed by chart id. */
+  chartKinds: Record<string, ChartKind>
 
+  setChartKind: (id: string, kind: ChartKind) => void
   setPeriod: (p: PeriodKey) => void
   toggleHide: () => void
   setProfileName: (n: string) => void
@@ -74,7 +77,9 @@ export const useStore = create<Store>()(
       period: new Date().getDate() <= 5 ? 'last-month' : 'this-month',
       hideAmounts: false,
       isDemo: true,
+      chartKinds: {},
 
+      setChartKind: (id, kind) => set((s) => ({ chartKinds: { ...s.chartKinds, [id]: kind } })),
       setPeriod: (period) => set({ period }),
       toggleHide: () => set((s) => ({ hideAmounts: !s.hideAmounts })),
       setProfileName: (profileName) => set({ profileName }),
@@ -87,10 +92,10 @@ export const useStore = create<Store>()(
 
       saveAccount: (a) =>
         set((s) => {
-          const month = monthKey(today())
+          const date = today()
           const prev = s.accounts.find((x) => x.id === a.id)
-          const snapshot = { month, value: a.value, debt: a.debt }
-          const history = prev ? [...prev.history.filter((h) => h.month !== month), snapshot] : [snapshot]
+          const snapshot = { date, value: a.value, debt: a.debt }
+          const history = prev ? [...prev.history.filter((h) => h.date < date), snapshot] : [snapshot]
           const next: InvestmentAccount = { ...a, id: a.id ?? uid(), history }
           return { accounts: prev ? s.accounts.map((x) => (x.id === next.id ? next : x)) : [...s.accounts, next] }
         }),
@@ -122,7 +127,27 @@ export const useStore = create<Store>()(
     {
       name: 'amethyst-finance-v1',
       storage: createJSONStorage(() => safeStorage),
-      partialize: ({ paychecks, transactions, accounts, bills, budgets, cards, profileName, period, hideAmounts, isDemo }) => ({
+      version: 2,
+      // v1 kept one balance per month and had a year-to-date range.
+      migrate: (persisted, version) => {
+        const s = persisted as Record<string, unknown>
+        if (version < 2) {
+          const now = today()
+          const accounts = (s.accounts as { history: { month?: string; date?: string; value: number; debt: number }[] }[] | undefined) ?? []
+          for (const a of accounts) {
+            a.history = a.history.map((h) => {
+              if (h.date) return h
+              const end = `${h.month}-${String(daysInMonth(h.month!)).padStart(2, '0')}`
+              return { date: end > now ? now : end, value: h.value, debt: h.debt }
+            })
+          }
+          if (s.period === 'ytd') s.period = '12m'
+          s.chartKinds = {}
+        }
+        return s as never
+      },
+      partialize: ({ paychecks, transactions, accounts, bills, budgets, cards, profileName, period, hideAmounts, isDemo, chartKinds }) => ({
+        chartKinds,
         paychecks,
         transactions,
         accounts,

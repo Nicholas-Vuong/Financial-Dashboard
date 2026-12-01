@@ -250,15 +250,18 @@ export function buildSeed(now: Date = new Date()): FinanceData {
     ['angel', 'Startup equity (est.)', 'other', 'Carta', 15_000, 0, 0, 0, 0],
   ]
   const monthsThisYear = +thisMonth.slice(5, 7)
+  const WEEKS_PER_MONTH = 4.345
+  const firstSnapshot = addDays(start, -7)
   const accounts: InvestmentAccount[] = acctDefs.map(([aid, name, type, institution, value, debt, monthly, mean, vol]) => {
-    const history = [{ month: thisMonth, value, debt }]
+    // Weekly balances, walked backwards from today.
+    const history = [{ date: todayIso, value, debt }]
     let v = value
     let d = debt
-    for (let i = months.length - 2; i >= 0; i--) {
-      const r = mean + (rnd() - 0.5) * 2 * vol
-      v = Math.max(0, (v - monthly) / (1 + r))
-      if (d > 0) d += 742 // principal portion of the mortgage payment
-      history.unshift({ month: months[i], value: Math.round(v), debt: Math.round(d) })
+    for (let day = addDays(todayIso, -7); day >= firstSnapshot; day = addDays(day, -7)) {
+      const r = mean / WEEKS_PER_MONTH + ((rnd() - 0.5) * 2 * vol) / Math.sqrt(WEEKS_PER_MONTH)
+      v = Math.max(0, (v - monthly / WEEKS_PER_MONTH) / (1 + r))
+      if (d > 0) d += 742 / WEEKS_PER_MONTH // principal portion of the mortgage payment
+      history.unshift({ date: day, value: Math.round(v), debt: Math.round(d) })
     }
     return { id: aid, name, type, institution, value, debt, monthlyContribution: monthly, contributedYtd: monthly * monthsThisYear, history }
   })

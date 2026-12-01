@@ -33,29 +33,29 @@ import Overview from './pages/Overview'
 import Preferences from './pages/Preferences'
 import Transactions from './pages/Transactions'
 import { useStore, useUI, type ModalState } from './store'
-import type { PeriodKey } from './types'
 
 interface Route {
   id: string
   label: string
   blurb: string
   icon: LucideIcon
-  group: string
   page: () => React.ReactNode
   /** Whether the page responds to the global date-range control. */
   usesPeriod?: boolean
+  /** Reached from the profile chip rather than the main list. */
+  hidden?: boolean
 }
 
 const ROUTES: Route[] = [
-  { id: 'overview', label: 'Overview', blurb: 'Where your money stands today', icon: LayoutDashboard, group: 'Home', page: Overview, usesPeriod: true },
-  { id: 'transactions', label: 'Transactions', blurb: 'Every card purchase, searchable and filterable', icon: ArrowLeftRight, group: 'Money', page: Transactions, usesPeriod: true },
-  { id: 'income', label: 'Income', blurb: 'Paychecks, withholdings and take-home pay', icon: Banknote, group: 'Money', page: Income, usesPeriod: true },
-  { id: 'bills', label: 'Bills', blurb: 'What is due, what is paid, what is on autopay', icon: CalendarClock, group: 'Money', page: Bills },
-  { id: 'budget', label: 'Budget', blurb: 'Limits by category and how each month is tracking', icon: Target, group: 'Money', page: Budget },
-  { id: 'investments', label: 'Investments', blurb: 'Retirement, brokerage, property and everything else you own', icon: TrendingUp, group: 'Wealth', page: Investments },
-  { id: 'cards', label: 'Cards', blurb: 'Your wallet, compared and optimized', icon: CreditCard, group: 'Wealth', page: Cards, usesPeriod: true },
-  { id: 'analytics', label: 'Analytics', blurb: 'Trends across cash flow, spending, income and net worth', icon: ChartNoAxesCombined, group: 'Insights', page: Analytics, usesPeriod: true },
-  { id: 'preferences', label: 'Preferences', blurb: 'Profile, privacy and your data', icon: SlidersHorizontal, group: 'Insights', page: Preferences },
+  { id: 'overview', label: 'Overview', blurb: 'Where your money stands today', icon: LayoutDashboard, page: Overview, usesPeriod: true },
+  { id: 'transactions', label: 'Transactions', blurb: 'Every card purchase, searchable and filterable', icon: ArrowLeftRight, page: Transactions, usesPeriod: true },
+  { id: 'income', label: 'Income', blurb: 'Paychecks, withholdings and take-home pay', icon: Banknote, page: Income, usesPeriod: true },
+  { id: 'bills', label: 'Bills', blurb: 'What is due, what is paid, what is on autopay', icon: CalendarClock, page: Bills },
+  { id: 'budget', label: 'Budget', blurb: 'Limits by category and how each month is tracking', icon: Target, page: Budget },
+  { id: 'investments', label: 'Investments', blurb: 'Retirement, brokerage, property and everything else you own', icon: TrendingUp, page: Investments },
+  { id: 'cards', label: 'Cards', blurb: 'Your wallet, compared and optimized', icon: CreditCard, page: Cards, usesPeriod: true },
+  { id: 'analytics', label: 'Analytics', blurb: 'Trends across cash flow, spending, income and net worth', icon: ChartNoAxesCombined, page: Analytics, usesPeriod: true },
+  { id: 'preferences', label: 'Preferences', blurb: 'Profile, privacy and your data', icon: SlidersHorizontal, page: Preferences, hidden: true },
 ]
 
 const routeFromHash = () => ROUTES.find((r) => r.id === window.location.hash.slice(1)) ?? ROUTES[0]
@@ -67,7 +67,6 @@ export function navigate(id: string) {
 function Sidebar({ current, onNavigate }: { current: string; onNavigate?: () => void }) {
   const name = useStore((s) => s.profileName)
   const isDemo = useStore((s) => s.isDemo)
-  const groups = [...new Set(ROUTES.map((r) => r.group))]
   const initials = name
     .split(/\s+/)
     .map((w) => w[0])
@@ -82,39 +81,36 @@ function Sidebar({ current, onNavigate }: { current: string; onNavigate?: () => 
         </span>
         <span className="font-display text-[17px] font-semibold tracking-tight">Amethyst</span>
       </a>
-      <nav className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto" aria-label="Primary">
-        {groups.map((g) => (
-          <div key={g}>
-            <p className="eyebrow mb-1.5 px-3">{g}</p>
-            <ul className="flex flex-col gap-0.5">
-              {ROUTES.filter((r) => r.group === g).map((r) => {
-                const active = r.id === current
-                return (
-                  <li key={r.id}>
-                    <a
-                      href={`#${r.id}`}
-                      onClick={onNavigate}
-                      aria-current={active ? 'page' : undefined}
-                      className={cn(
-                        'relative flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition',
-                        active ? 'bg-accent/12 text-fg shadow-[inset_0_0_0_1px_rgb(157_123_255/0.22)]' : 'text-fg-2 hover:bg-white/4 hover:text-fg',
-                      )}
-                    >
-                      <r.icon size={17} className={active ? 'text-accent-soft' : 'text-fg-3'} />
-                      {r.label}
-                    </a>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        ))}
+      <nav className="min-h-0 flex-1 overflow-y-auto" aria-label="Primary">
+        <ul className="flex flex-col gap-0.5">
+          {ROUTES.filter((r) => !r.hidden).map((r) => {
+            const active = r.id === current
+            return (
+              <li key={r.id}>
+                <a
+                  href={`#${r.id}`}
+                  onClick={onNavigate}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn('press flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium', active ? 'bg-accent/12 text-fg shadow-[inset_0_0_0_1px_rgb(157_123_255/0.22)]' : 'text-fg-2 hover:bg-white/4 hover:text-fg')}
+                >
+                  <r.icon size={17} className={active ? 'text-accent-soft' : 'text-fg-3'} />
+                  {r.label}
+                </a>
+              </li>
+            )
+          })}
+        </ul>
       </nav>
-      <a href="#preferences" onClick={onNavigate} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 transition hover:border-[#37314f]">
+      <a
+        href="#preferences"
+        onClick={onNavigate}
+        aria-current={current === 'preferences' ? 'page' : undefined}
+        className={cn('press flex items-center gap-3 rounded-2xl border bg-surface p-3', current === 'preferences' ? 'border-accent/40' : 'border-line hover:border-[#37314f]')}
+      >
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-deep text-xs font-semibold text-accent-soft">{initials || '··'}</span>
         <span className="min-w-0">
           <span className="block truncate text-[13px] font-medium">{name || 'Your profile'}</span>
-          <span className="block truncate text-xs text-fg-3">{isDemo ? 'Sample data' : 'Stored on this device'}</span>
+          <span className="block truncate text-xs text-fg-3">{isDemo ? 'Sample data' : 'Preferences'}</span>
         </span>
       </a>
     </div>
@@ -151,7 +147,7 @@ function AddMenu() {
         <ChevronDown size={14} className="hidden opacity-80 sm:block" />
       </Button>
       {open && (
-        <div role="menu" className="animate-pop absolute right-0 top-12 z-40 w-64 rounded-2xl border border-line bg-surface p-1.5 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.95)]">
+        <div role="menu" className="enter-menu absolute right-0 top-12 z-40 w-64 rounded-2xl border border-line bg-surface p-1.5 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.95)]">
           {ADD_ITEMS.map((i) => (
             <button
               key={i.label}
@@ -161,7 +157,7 @@ function AddMenu() {
                 setOpen(false)
                 openModal(i.modal)
               }}
-              className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-accent/10"
+              className="press flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-accent/10"
             >
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent-soft">
                 <i.icon size={15} />
@@ -178,24 +174,10 @@ function AddMenu() {
   )
 }
 
-function PeriodControl({ compact }: { compact?: boolean }) {
+function PeriodControl() {
   const period = useStore((s) => s.period)
   const setPeriod = useStore((s) => s.setPeriod)
-  if (compact) return <Segmented size="sm" label="Date range" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.key, label: p.short }))} />
-  return (
-    <>
-      <div className="hidden xl:block">
-        <Segmented label="Date range" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.key, label: p.label }))} />
-      </div>
-      <select aria-label="Date range" className="field hidden w-auto sm:block xl:hidden" value={period} onChange={(e) => setPeriod(e.target.value as PeriodKey)}>
-        {PERIODS.map((p) => (
-          <option key={p.key} value={p.key}>
-            {p.label}
-          </option>
-        ))}
-      </select>
-    </>
-  )
+  return <Segmented label="Date range" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.key, label: p.short }))} />
 }
 
 export default function App() {
@@ -223,8 +205,8 @@ export default function App() {
       </aside>
 
       {drawer && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setDrawer(false)}>
-          <div className="animate-rise h-full w-64 border-r border-line bg-bg">
+        <div className="enter-backdrop fixed inset-0 z-50 bg-black/70 backdrop-blur-sm lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setDrawer(false)}>
+          <div className="enter-drawer h-full w-64 border-r border-line bg-bg">
             <div className="absolute left-[13.5rem] top-5">
               <IconButton icon={X} label="Close menu" onClick={() => setDrawer(false)} />
             </div>
@@ -235,30 +217,34 @@ export default function App() {
 
       <div ref={main} className="min-w-0 flex-1 overflow-y-auto">
         <header className="sticky top-0 z-30 border-b border-line-soft bg-bg/75 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-[1320px] items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-[1240px] items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
             <IconButton icon={Menu} label="Open menu" className="lg:hidden" onClick={() => setDrawer(true)} />
             <div className="min-w-0 flex-1">
               <h1 className="truncate font-display text-xl font-semibold tracking-tight">{route.label}</h1>
               <p className="hidden truncate text-[13px] text-fg-3 md:block">{route.blurb}</p>
             </div>
-            {route.usesPeriod && <PeriodControl />}
+            {route.usesPeriod && (
+              <div className="hidden md:block">
+                <PeriodControl />
+              </div>
+            )}
             <IconButton icon={hidden ? EyeOff : Eye} label={hidden ? 'Show amounts' : 'Hide amounts'} aria-pressed={hidden} onClick={toggleHide} className="h-10 w-10 border border-line bg-surface" />
             <AddMenu />
           </div>
           {route.usesPeriod && (
-            <div className="flex px-4 pb-3 sm:hidden">
-              <PeriodControl compact />
+            <div className="flex px-4 pb-3 sm:px-6 md:hidden">
+              <PeriodControl />
             </div>
           )}
         </header>
-        <main key={route.id} className="animate-rise mx-auto max-w-[1320px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main key={route.id} className="enter-page mx-auto max-w-[1240px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Page />
         </main>
       </div>
 
       <ModalHost />
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex justify-center px-4">
-        {toast && <div className="animate-pop rounded-full border border-accent/30 bg-surface-2 px-4 py-2 text-[13px] font-medium shadow-[0_20px_60px_-10px_rgb(0_0_0/0.9)]">{toast}</div>}
+        {toast && <div key={toast} className="enter-toast rounded-full border border-accent/30 bg-surface-2 px-4 py-2 text-[13px] font-medium shadow-[0_20px_60px_-10px_rgb(0_0_0/0.9)]">{toast}</div>}
       </div>
     </div>
   )

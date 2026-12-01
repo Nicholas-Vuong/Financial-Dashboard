@@ -27,17 +27,17 @@ Other scripts:
 
 | Page | What you can do |
 | --- | --- |
-| **Overview** | Net worth with a 12-month trend, take-home vs spending, upcoming bills, recent transactions, best card per category, allocation |
-| **Transactions** | Search and filter card purchases by category, card, amount and date range; add, edit, delete, record refunds |
+| **Overview** | Net worth chart that follows the date range and reads out any day on hover; take-home, spending and saved; cash flow; top categories; upcoming bills; recent transactions |
+| **Transactions** | Search card purchases and filter by category or card; sort by date or amount from the column headers; add, edit, delete, record refunds |
 | **Income** | Paychecks with gross, federal/state tax, FICA, 401(k) and benefits; take-home is calculated; monthly breakdown chart |
 | **Bills** | Monthly, quarterly and yearly bills; mark paid or undo; autopay flags; overdue carry-over; due-date calendar |
-| **Budget** | Per-category limits you edit in place; filter by source (cards/bills), needs vs wants and card; 50/30/20, 60/20/20 and 70/20/10 rules; rebalance limits to a rule or to your 3-month average |
+| **Budget** | Per-category limits you edit in place; a ring chart of each category's share of the budget (limits or actual spending); needs vs wants; 50/30/20, 60/20/20 and 70/20/10 rules with one-click rebalancing |
 | **Investments** | 401(k), Roth IRA, brokerage, HSA, real estate (value minus mortgage), cash, crypto and other; growth by type; contribution-limit tracking |
-| **Cards** | Activate or deactivate cards; compare by travel, stays, groceries, dining, gas, shopping, entertainment or your own spending mix; compare against a catalog of known cards; see which card to use and what you left on the table |
-| **Analytics** | Spending by category over time, by weekday and by merchant; cash flow and savings rate; net worth by account type; card usage and rewards |
-| **Preferences** | Profile name, hide amounts, backup/restore as JSON, reload sample data, start empty |
+| **Cards** | Activate or deactivate cards; compare by travel, stays, groceries, dining, gas, shopping, entertainment or your own spending mix, optionally against cards you don't have; see which card to use and what you left on the table |
+| **Analytics** | Spending, cash flow, net worth and card usage. Every chart has a bar/line switch that remembers your choice |
+| **Preferences** | Reached from the profile chip: display name, hide amounts, backup/restore as JSON, reload sample data, start empty |
 
-The date-range control in the top bar (this month through last 12 months) drives Overview, Transactions, Income, Cards and Analytics. The eye button masks every dollar amount.
+The date-range control in the top bar (this month, last month, 3M, 6M, 1Y) drives Overview, Transactions, Income, Cards and Analytics. The eye button masks every dollar amount.
 
 ## How it is put together
 
@@ -58,6 +58,8 @@ Routing is a plain hash (`#overview`, `#cards`, …), so the single-file build w
 - **Points are compared in dollars.** A card's return is `earn rate × cents per point`, so a 3x card valued at 1.25¢ counts as 3.75% back.
 - **Spending = card transactions + paid bills.** A bill counts toward spending and budgets once it is marked paid.
 - **Contribution limits** on 401(k), Roth IRA and HSA are the 2026 under-50 figures in `src/lib/meta.ts`.
+- **Net worth between balance updates is estimated.** Each account stores dated balances; the value on any other day is a straight line between the two nearest ones.
+- **Motion** follows the design-engineering skill in `.agents/skills/` (installed with `npx skills add emilkowalski/skill`): short ease-out transitions on transform and opacity, press feedback on buttons, no animation on charts or page-to-page navigation beyond a quick fade.
 - **Chart colors** are a fixed categorical order checked for colorblind separation against the dark chart surface. Categories keep their color under any filter; smaller categories fold into "Everything else".
 
 ## Version history

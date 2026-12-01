@@ -1,5 +1,5 @@
 import type { Bill, CategoryId, CreditCard, Expense, InvestmentAccount, Paycheck, RewardCategory, Transaction } from '../types'
-import { addMonths, daysInMonth, inRange, monthKey, today } from './dates'
+import { addMonths, daysBetween, daysInMonth, inRange, monthEnd, monthKey, today } from './dates'
 import { CAT, CATEGORIES } from './meta'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -142,22 +142,49 @@ export const SERIES_CATEGORIES = CATEGORIES.filter((c) => c.color)
 
 export const equity = (a: { value: number; debt: number }) => a.value - a.debt
 
-export function netWorthSeries(accounts: InvestmentAccount[], months: string[]) {
-  return months.map((month) => {
-    const row: Record<string, number | string> = { month, total: 0, assets: 0, debt: 0 }
-    for (const a of accounts) {
-      // Carry the nearest earlier snapshot forward for months without one.
-      const snap = [...a.history].reverse().find((h) => h.month <= month)
-      if (!snap) continue
-      const eq = snap.value - snap.debt
-      row[a.type] = ((row[a.type] as number) ?? 0) + eq
-      row.total = (row.total as number) + eq
-      row.assets = (row.assets as number) + snap.value
-      row.debt = (row.debt as number) + snap.debt
-    }
-    return row
-  })
+/** An account's balance on a date, interpolated between the recorded snapshots around it. */
+export function balanceAt(a: InvestmentAccount, date: string): { value: number; debt: number } | null {
+  const h = a.history
+  if (!h.length || date < h[0].date) return null
+  const last = h[h.length - 1]
+  if (date >= last.date) return last
+  let lo = 0
+  let hi = h.length - 1
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (h[mid].date <= date) lo = mid
+    else hi = mid
+  }
+  const p = h[lo]
+  const n = h[hi]
+  const t = daysBetween(p.date, date) / Math.max(1, daysBetween(p.date, n.date))
+  return { value: p.value + (n.value - p.value) * t, debt: p.debt + (n.debt - p.debt) * t }
 }
+
+export type WorthRow = Record<string, number | string> & { date: string; total: number; assets: number; debt: number }
+
+/** Net worth on a date: total, assets, debt and equity per account type. */
+export function worthAt(accounts: InvestmentAccount[], date: string): WorthRow {
+  const row: WorthRow = { date, total: 0, assets: 0, debt: 0 }
+  for (const a of accounts) {
+    const snap = balanceAt(a, date)
+    if (!snap) continue
+    const eq = snap.value - snap.debt
+    row[a.type] = ((row[a.type] as number) ?? 0) + eq
+    row.total += eq
+    row.assets += snap.value
+    row.debt += snap.debt
+  }
+  return row
+}
+
+/** Net worth at the end of each month (today for the current month). */
+export function netWorthSeries(accounts: InvestmentAccount[], months: string[]): WorthRow[] {
+  return months.map((month) => ({ ...worthAt(accounts, monthEnd(month)), month }))
+}
+
+/** Net worth for each of the given days. */
+export const netWorthDaily = (accounts: InvestmentAccount[], days: string[]): WorthRow[] => days.map((d) => worthAt(accounts, d))
 
 // ── Card rewards ────────────────────────────────────────────────────────────
 

@@ -173,7 +173,7 @@ button:disabled {
     background: #0b0a12;
     color: var(--color-fg);
     font-size: 14px;
-    transition: border-color 0.15s, box-shadow 0.15s;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
   }
   .field::placeholder {
     color: var(--color-fg-3);
@@ -200,44 +200,106 @@ button:disabled {
 
   .table-row {
     border-top: 1px solid var(--color-line-soft);
-    transition: background 0.12s;
+    transition: background-color 120ms ease;
   }
   .table-row:hover {
     background: rgb(157 123 255 / 0.045);
   }
 }
 
-@keyframes rise {
-  from {
+/*
+ * Motion. Curves and durations follow the design-engineering skill in .agents/skills:
+ * strong ease-out for anything entering, under 300ms for UI, transform and opacity only,
+ * transitions (interruptible) rather than keyframes, and nothing that animates on every
+ * hover or page change. Charts do not animate: they are functional, not decorative.
+ */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* Press feedback for anything clickable. */
+.press {
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease, filter 150ms ease, opacity 150ms ease;
+}
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* A page swap is seen dozens of times a day: a short fade, no movement. */
+.enter-page {
+  transition: opacity 180ms var(--ease-out);
+  @starting-style {
     opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
-@keyframes pop {
-  from {
+
+/* Menus grow out of the button that opened them. */
+.enter-menu {
+  transform-origin: top right;
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+  @starting-style {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: scale(0.96);
   }
 }
-.animate-rise {
-  animation: rise 0.28s ease-out both;
+
+/* Dialogs are not anchored to a trigger, so they scale from the center. */
+.enter-dialog {
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }
-.animate-pop {
-  animation: pop 0.18s ease-out both;
+@media (max-width: 639px) {
+  /* On phones the dialog is a bottom sheet and rises by its own height. */
+  .enter-dialog {
+    transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+    @starting-style {
+      opacity: 1;
+      transform: translateY(100%);
+    }
+  }
 }
+.enter-backdrop {
+  transition: opacity 200ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+.enter-drawer {
+  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  @starting-style {
+    transform: translateX(-100%);
+  }
+}
+.enter-toast {
+  transition: opacity 400ms ease, transform 400ms ease;
+  @starting-style {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
+  /* Keep the fades that aid comprehension; drop movement. */
+  .press:active:not(:disabled) {
+    transform: none;
+  }
+  .enter-menu,
+  .enter-dialog,
+  .enter-drawer,
+  .enter-toast {
+    transition: opacity 200ms ease;
+    @starting-style {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  .slide-pill,
+  .bar-fill,
+  .knob {
     transition: none !important;
   }
 }

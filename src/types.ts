@@ -42,8 +42,9 @@ export interface Transaction {
 
 export type AccountType = 'k401' | 'roth' | 'brokerage' | 'hsa' | 'realestate' | 'crypto' | 'cash' | 'other'
 
+/** A recorded balance on a given day. Values between snapshots are interpolated. */
 export interface AccountSnapshot {
-  month: string // YYYY-MM
+  date: string // YYYY-MM-DD
   value: number
   debt: number
 }
@@ -101,7 +102,9 @@ export interface CreditCard extends CardTemplate {
   limit: number
 }
 
-export type PeriodKey = 'this-month' | 'last-month' | '3m' | '6m' | 'ytd' | '12m'
+export type PeriodKey = 'this-month' | 'last-month' | '3m' | '6m' | '12m'
+
+export type ChartKind = 'bar' | 'line'
 
 export interface FinanceData {
   paychecks: Paycheck[]

@@ -1,12 +1,10 @@
 import { CalendarClock, Check, ChevronLeft, ChevronRight, Pencil, Plus, Undo2, Zap } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Badge, Button, CategoryIcon, Empty, IconButton, Legend, Panel, Progress, SegBar, Stat, cn } from '../components/ui'
-import { billMonthly, billOccurrences, byKey, total, type BillOccurrence, type BillStatus } from '../lib/analytics'
+import { Badge, Button, CategoryIcon, Empty, IconButton, Legend, Panel, StatStrip, cn } from '../components/ui'
+import { billOccurrences, total, type BillOccurrence, type BillStatus } from '../lib/analytics'
 import { addMonths, daysInMonth, fmtDate, monthKey, monthLong, parse, relativeDayInline, today } from '../lib/dates'
 import { pct } from '../lib/format'
-import { CAT, catColor } from '../lib/meta'
 import { useMoney, useStore, useUI } from '../store'
-import type { CategoryId } from '../types'
 
 const GROUPS: { status: BillStatus; label: string }[] = [
   { status: 'overdue', label: 'Overdue' },
@@ -33,10 +31,6 @@ export default function Bills() {
 
   const dueTotal = total(occurrences, (o) => o.bill.amount)
   const paidTotal = total(occurrences.filter((o) => o.status === 'paid'), (o) => o.bill.amount)
-  const active = bills.filter((b) => b.active)
-  const monthlyCost = total(active, billMonthly)
-  const autopayShare = monthlyCost > 0 ? total(active.filter((b) => b.autopay), billMonthly) / monthlyCost : 0
-  const byCat = byKey(active, (b) => b.category, billMonthly)
 
   if (!bills.length) {
     return (
@@ -47,7 +41,7 @@ export default function Bills() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
           <IconButton icon={ChevronLeft} label="Previous month" onClick={() => setMonth(addMonths(month, -1))} />
@@ -62,28 +56,22 @@ export default function Bills() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat label="Due this month" value={m(dueTotal)}>
-          {occurrences.length} {occurrences.length === 1 ? 'bill' : 'bills'}
-        </Stat>
-        <Stat label="Paid so far" value={m(paidTotal)}>
-          <div className="flex flex-col gap-1.5">
-            <Progress value={paidTotal} max={dueTotal} tone="accent" />
-            <span>{dueTotal > 0 ? pct(paidTotal / dueTotal) : '0%'} of the month’s bills</span>
-          </div>
-        </Stat>
-        <Stat label="Still to pay" value={m(dueTotal - paidTotal + total(carried, (o) => o.bill.amount))}>
-          {carried.length ? <span className="text-down">Includes {carried.length} overdue from last month</span> : 'Nothing carried over'}
-        </Stat>
-        <Stat label="Monthly fixed costs" value={m(monthlyCost)}>
-          {pct(autopayShare)} on autopay · yearly bills spread evenly
-        </Stat>
-      </div>
+      <StatStrip
+        items={[
+          { label: 'Due this month', value: m(dueTotal), note: `${occurrences.length} ${occurrences.length === 1 ? 'bill' : 'bills'}` },
+          { label: 'Paid so far', value: m(paidTotal), note: `${dueTotal > 0 ? pct(paidTotal / dueTotal) : '0%'} of the month’s bills` },
+          {
+            label: 'Still to pay',
+            value: m(dueTotal - paidTotal + total(carried, (o) => o.bill.amount)),
+            note: carried.length ? <span className="text-down">Includes {carried.length} overdue from last month</span> : 'Nothing carried over',
+          },
+        ]}
+      />
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
         <Panel className="xl:col-span-2" title={`Bills for ${monthLong(month)}`} subtitle="Paid bills count toward spending and budgets">
           {all.length ? (
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-6">
               {GROUPS.map((g) => {
                 const rows = all.filter((o) => o.status === g.status)
                 if (!rows.length) return null
@@ -107,31 +95,12 @@ export default function Bills() {
           )}
         </Panel>
 
-        <div className="flex flex-col gap-5">
-          <Panel title="Calendar" subtitle="Days with a bill due">
-            <Calendar month={month} occurrences={occurrences} now={now} />
-            <div className="mt-4">
-              <Legend items={[{ label: 'Due', color: '#9d7bff' }, { label: 'Paid', color: '#5a5570' }, { label: 'Overdue', color: '#ff7088' }]} />
-            </div>
-          </Panel>
-          <Panel title="Fixed costs by category" subtitle="Average per month across active bills">
-            <div className="flex flex-col gap-4">
-              <SegBar segments={byCat.map((c) => ({ key: c.key, label: CAT[c.key as CategoryId].label, value: c.value, color: catColor(c.key as CategoryId) }))} />
-              <ul className="flex flex-col">
-                {byCat.map((c) => (
-                  <li key={c.key} className="flex items-center gap-2.5 border-t border-line-soft py-2 text-[13px] first:border-t-0">
-                    <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: catColor(c.key as CategoryId) }} />
-                    <span className="flex-1 text-fg-2">{CAT[c.key as CategoryId].label}</span>
-                    <span className="text-xs text-fg-3">
-                      {c.count} {c.count === 1 ? 'bill' : 'bills'}
-                    </span>
-                    <span className="num w-16 text-right font-medium">{m(c.value)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Panel>
-        </div>
+        <Panel title="Calendar" subtitle="Days with a bill due">
+          <Calendar month={month} occurrences={occurrences} now={now} />
+          <div className="mt-4">
+            <Legend items={[{ label: 'Due', color: '#9d7bff' }, { label: 'Paid', color: '#5a5570' }, { label: 'Overdue', color: '#ff7088' }]} />
+          </div>
+        </Panel>
       </div>
     </div>
   )

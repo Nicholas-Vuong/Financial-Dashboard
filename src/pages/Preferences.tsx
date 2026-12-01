@@ -46,7 +46,7 @@ export default function Preferences() {
   }
 
   return (
-    <div className="grid max-w-4xl grid-cols-1 gap-5">
+    <div className="grid max-w-4xl grid-cols-1 gap-6">
       <Panel title="Profile" subtitle="Shown in the sidebar">
         <Field label="Display name" className="max-w-sm">
           <input id="pref-name" className="field" value={s.profileName} onChange={(e) => s.setProfileName(e.target.value)} />
@@ -69,7 +69,7 @@ export default function Preferences() {
       </Panel>
 
       <Panel title="Your data" subtitle="Everything is stored in this browser only. Nothing is sent to a server, and no bank is connected.">
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-6">
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             {(
               [

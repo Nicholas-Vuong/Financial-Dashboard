@@ -60,12 +60,11 @@ export interface DateRange {
 }
 
 export const PERIODS: { key: PeriodKey; label: string; short: string }[] = [
-  { key: 'this-month', label: 'This month', short: 'This mo' },
-  { key: 'last-month', label: 'Last month', short: 'Last mo' },
+  { key: 'this-month', label: 'This month', short: 'This month' },
+  { key: 'last-month', label: 'Last month', short: 'Last month' },
   { key: '3m', label: 'Last 3 months', short: '3M' },
   { key: '6m', label: 'Last 6 months', short: '6M' },
-  { key: 'ytd', label: 'Year to date', short: 'YTD' },
-  { key: '12m', label: 'Last 12 months', short: '12M' },
+  { key: '12m', label: 'Last 12 months', short: '1Y' },
 ]
 
 export function periodRange(key: PeriodKey, ref: string = today()): DateRange {
@@ -82,8 +81,6 @@ export function periodRange(key: PeriodKey, ref: string = today()): DateRange {
       return { start: `${addMonths(mk, -2)}-01`, end: ref, label }
     case '6m':
       return { start: `${addMonths(mk, -5)}-01`, end: ref, label }
-    case 'ytd':
-      return { start: `${mk.slice(0, 4)}-01-01`, end: ref, label }
     case '12m':
       return { start: `${addMonths(mk, -11)}-01`, end: ref, label }
   }
@@ -107,10 +104,6 @@ export function previousRange(key: PeriodKey, ref: string = today()): DateRange 
       return { start: `${addMonths(mk, -5)}-01`, end: clampDay(addMonths(mk, -3)), label: 'vs prior 3 months' }
     case '6m':
       return { start: `${addMonths(mk, -11)}-01`, end: clampDay(addMonths(mk, -6)), label: 'vs prior 6 months' }
-    case 'ytd': {
-      const y = +mk.slice(0, 4) - 1
-      return { start: `${y}-01-01`, end: `${y}${ref.slice(4)}`, label: 'vs same period last year' }
-    }
     case '12m':
       return { start: `${addMonths(mk, -23)}-01`, end: clampDay(addMonths(mk, -12)), label: 'vs prior 12 months' }
   }
@@ -137,4 +130,17 @@ export function monthsInRange(r: { start: string; end: string }): string[] {
 export function trendMonths(r: { start: string; end: string }, min = 6): string[] {
   const ms = monthsInRange(r)
   return ms.length >= min ? ms : lastMonths(min, r.end)
+}
+
+/** Every day from `start` to `end`, inclusive. */
+export function eachDay(start: string, end: string): string[] {
+  const out: string[] = []
+  for (let d = start; d <= end; d = addDays(d, 1)) out.push(d)
+  return out
+}
+
+/** The last day of a month, capped at `ref` so the current month ends today. */
+export function monthEnd(key: string, ref: string = today()): string {
+  const end = `${key}-${String(daysInMonth(key)).padStart(2, '0')}`
+  return end > ref ? ref : end
 }

@@ -1,5 +1,5 @@
 import { ArrowDownRight, ArrowUpRight, Check, Minus, X, type LucideIcon } from 'lucide-react'
-import { useEffect, useId, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { clamp } from '../lib/format'
 import { CAT, SERIES_OTHER } from '../lib/meta'
 import type { CategoryId } from '../types'
@@ -65,7 +65,7 @@ export function Button({
       type="button"
       {...rest}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] font-medium transition disabled:opacity-40',
+        'press inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] font-medium disabled:opacity-40',
         size === 'sm' ? 'h-8 px-2.5 text-[13px]' : 'h-10 px-3.5 text-sm',
         VARIANTS[variant],
         className,
@@ -84,7 +84,7 @@ export function IconButton({ icon: Icon, label, className, ...rest }: ButtonHTML
       aria-label={label}
       title={label}
       {...rest}
-      className={cn('inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg text-fg-3 transition hover:bg-white/6 hover:text-fg', className)}
+      className={cn('press inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-white/6 hover:text-fg', className)}
     >
       <Icon size={16} />
     </button>
@@ -116,7 +116,8 @@ export function Badge({ tone = 'neutral', icon: Icon, children }: { tone?: Tone;
  * drop in spending reads green and a drop in income reads red.
  */
 export function Delta({ value, goodWhen = 'up', suffix }: { value: number | null; goodWhen?: 'up' | 'down'; suffix?: string }) {
-  if (value === null || !isFinite(value)) return <span className="text-xs text-fg-3">No prior data</span>
+  // A change above 1,000% means the earlier window was all but empty, so the comparison says nothing.
+  if (value === null || !isFinite(value) || Math.abs(value) > 10) return <span className="text-xs text-fg-3">No prior data</span>
   const flat = Math.abs(value) < 0.0005
   const good = flat ? null : value > 0 === (goodWhen === 'up')
   const Icon = flat ? Minus : value > 0 ? ArrowUpRight : ArrowDownRight
@@ -131,20 +132,24 @@ export function Delta({ value, goodWhen = 'up', suffix }: { value: number | null
   )
 }
 
-export function Stat({ label, value, children, icon: Icon }: { label: string; value: ReactNode; children?: ReactNode; icon?: LucideIcon }) {
+export interface StatItem {
+  label: string
+  value: ReactNode
+  note?: ReactNode
+}
+
+/** A page's headline figures in one quiet band instead of a row of separate cards. */
+export function StatStrip({ items }: { items: StatItem[] }) {
   return (
-    <div className="panel flex min-w-0 flex-col gap-2 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="eyebrow truncate">{label}</span>
-        {Icon && (
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
-            <Icon size={14} />
-          </span>
-        )}
-      </div>
-      <div className="num font-display text-[22px] font-semibold leading-7 tracking-tight text-fg">{value}</div>
-      {children && <div className="min-h-4 text-xs text-fg-3">{children}</div>}
-    </div>
+    <dl className={cn('panel grid grid-cols-1 divide-y divide-line-soft sm:divide-x sm:divide-y-0', items.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3')}>
+      {items.map((i) => (
+        <div key={i.label} className="min-w-0 px-5 py-4">
+          <dt className="truncate text-[13px] text-fg-3">{i.label}</dt>
+          <dd className="num mt-1 truncate font-display text-2xl font-semibold tracking-tight text-fg">{i.value}</dd>
+          {i.note && <div className="mt-1 truncate text-xs text-fg-3">{i.note}</div>}
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -155,7 +160,7 @@ export function Progress({ value, max, tone }: { value: number; max: number; ton
   const fill = t === 'down' ? 'bg-down' : t === 'warn' ? 'bg-warn' : 'bg-[linear-gradient(90deg,#7c4dff,#b99bff)]'
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/7" role="progressbar" aria-valuenow={Math.round(ratio * 100)} aria-valuemin={0} aria-valuemax={100}>
-      <div className={cn('h-full rounded-full transition-[width] duration-500', fill)} style={{ width: `${clamp(ratio, 0, 1) * 100}%` }} />
+      <div className={cn('bar-fill h-full w-full origin-left rounded-full transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]', fill)} style={{ transform: `scaleX(${clamp(ratio, 0, 1)})` }} />
     </div>
   )
 }
@@ -175,19 +180,50 @@ export function Segmented<T extends string>({
   size?: 'sm' | 'md'
   label?: string
 }) {
+  const root = useRef<HTMLDivElement>(null)
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null)
+  const [moved, setMoved] = useState(false)
+  const index = options.findIndex((o) => o.value === value)
+
+  // The highlight is one element that slides between options, so a change reads as movement, not a swap.
+  useLayoutEffect(() => {
+    const el = root.current?.querySelectorAll<HTMLElement>('[role="radio"]')[index]
+    if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth })
+  }, [index, options.length])
+  useEffect(() => {
+    const el = root.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => {
+      const b = el.querySelectorAll<HTMLElement>('[role="radio"]')[index]
+      if (b) setPill({ x: b.offsetLeft, w: b.offsetWidth })
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [index])
+
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full self-start overflow-x-auto rounded-[11px] border border-line bg-[#0b0a12] p-0.5">
+    <div ref={root} role="radiogroup" aria-label={label} className="relative inline-flex max-w-full self-start overflow-x-auto rounded-[11px] border border-line bg-[#0b0a12] p-0.5">
+      {pill && (
+        <span
+          aria-hidden
+          className={cn('slide-pill pointer-events-none absolute left-0 top-0.5 rounded-[9px] bg-surface-3 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]', size === 'sm' ? 'h-7' : 'h-8')}
+          style={{ width: pill.w, transform: `translateX(${pill.x}px)`, transition: moved ? 'transform 220ms var(--ease-in-out), width 220ms var(--ease-in-out)' : 'none' }}
+        />
+      )}
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           role="radio"
           aria-checked={o.value === value}
-          onClick={() => onChange(o.value)}
+          onClick={() => {
+            setMoved(true)
+            onChange(o.value)
+          }}
           className={cn(
-            'whitespace-nowrap rounded-[9px] font-medium transition',
+            'relative whitespace-nowrap rounded-[9px] font-medium transition-colors duration-150',
             size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-[13px]',
-            o.value === value ? 'bg-surface-3 text-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]' : 'text-fg-3 hover:text-fg',
+            o.value === value ? 'text-fg' : 'text-fg-3 hover:text-fg',
           )}
         >
           {o.label}
@@ -204,7 +240,7 @@ export function Chip({ active, onClick, icon: Icon, children, dot }: { active?: 
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-medium transition',
+        'press inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-medium',
         active ? 'border-accent/50 bg-accent/15 text-fg' : 'border-line bg-surface text-fg-2 hover:border-[#37314f] hover:text-fg',
       )}
     >
@@ -225,11 +261,11 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative h-6 w-11 shrink-0 rounded-full border transition disabled:opacity-40',
+        'relative h-6 w-11 shrink-0 rounded-full border transition-colors duration-150 disabled:opacity-40',
         checked ? 'border-accent/60 bg-[linear-gradient(135deg,#7c4dff,#a983ff)]' : 'border-line bg-surface-3',
       )}
     >
-      <span className={cn('absolute top-[3px] grid h-4 w-4 place-items-center rounded-full bg-white shadow transition-[left]', checked ? 'left-[23px]' : 'left-[3px]')}>
+      <span className="knob absolute left-[3px] top-[3px] grid h-4 w-4 place-items-center rounded-full bg-white shadow transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]" style={{ transform: `translateX(${checked ? 20 : 0}px)` }}>
         {checked && <Check size={10} strokeWidth={3.5} className="text-accent-strong" />}
       </span>
     </button>
@@ -275,13 +311,13 @@ export function Modal({
     }
   }, [onClose])
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="enter-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          'animate-pop flex max-h-[92dvh] w-full flex-col rounded-t-3xl border border-line bg-surface shadow-[0_40px_120px_-20px_rgb(0_0_0/0.9),0_0_0_1px_rgb(157_123_255/0.08)] sm:rounded-3xl',
+          'enter-dialog flex max-h-[92dvh] w-full flex-col rounded-t-3xl border border-line bg-surface shadow-[0_40px_120px_-20px_rgb(0_0_0/0.9),0_0_0_1px_rgb(157_123_255/0.08)] sm:rounded-3xl',
           wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
         )}
       >
@@ -377,7 +413,7 @@ export function RankBars({
             </div>
           </>
         )
-        const cls = cn('flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition', selected === r.key && 'bg-accent/10 ring-1 ring-accent/30')
+        const cls = cn('flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors duration-150', selected === r.key && 'bg-accent/10 ring-1 ring-accent/30')
         return (
           <li key={r.key}>
             {onSelect ? (

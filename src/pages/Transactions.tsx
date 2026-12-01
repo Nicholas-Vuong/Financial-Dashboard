@@ -1,7 +1,7 @@
-import { ChevronLeft, ChevronRight, Plus, Receipt, Search, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Plus, Receipt, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { CardSwatch } from '../components/CardFace'
-import { Badge, Button, CategoryIcon, Empty, Panel, RankBars, Stat } from '../components/ui'
+import { Badge, Button, CategoryIcon, Empty, Panel, RankBars, StatStrip, cn } from '../components/ui'
 import { byKey, filterRange, total } from '../lib/analytics'
 import { fmtDateFull } from '../lib/dates'
 import { pct } from '../lib/format'
@@ -23,7 +23,6 @@ export default function Transactions() {
   const [q, setQ] = useState('')
   const [category, setCategory] = useState<CategoryId | 'all'>('all')
   const [cardId, setCardId] = useState('all')
-  const [min, setMin] = useState('')
   const [sort, setSort] = useState<Sort>('newest')
   const [page, setPage] = useState(0)
 
@@ -31,9 +30,8 @@ export default function Transactions() {
   // Everything except the category filter, so the breakdown can act as the category picker.
   const base = useMemo(() => {
     const needle = q.trim().toLowerCase()
-    const floor = parseFloat(min) || 0
-    return inPeriod.filter((t) => (cardId === 'all' || t.cardId === cardId) && Math.abs(t.amount) >= floor && (!needle || t.merchant.toLowerCase().includes(needle) || (t.note ?? '').toLowerCase().includes(needle)))
-  }, [inPeriod, q, cardId, min])
+    return inPeriod.filter((t) => (cardId === 'all' || t.cardId === cardId) && (!needle || t.merchant.toLowerCase().includes(needle) || (t.note ?? '').toLowerCase().includes(needle)))
+  }, [inPeriod, q, cardId])
   const rows = useMemo(() => {
     const xs = category === 'all' ? [...base] : base.filter((t) => t.category === category)
     const cmp: Record<Sort, (a: (typeof xs)[0], b: (typeof xs)[0]) => number> = {
@@ -49,7 +47,7 @@ export default function Transactions() {
   const largest = rows.reduce<(typeof rows)[0] | null>((a, t) => (!a || t.amount > a.amount ? t : a), null)
   const breakdown = byKey(base, (t) => t.category, (t) => t.amount)
   const baseTotal = total(base, (t) => t.amount)
-  const filtered = q !== '' || category !== 'all' || cardId !== 'all' || min !== ''
+  const filtered = q !== '' || category !== 'all' || cardId !== 'all'
   const pages = Math.max(1, Math.ceil(rows.length / PAGE))
   const current = Math.min(page, pages - 1)
   const visible = rows.slice(current * PAGE, current * PAGE + PAGE)
@@ -57,7 +55,6 @@ export default function Transactions() {
     setQ('')
     setCategory('all')
     setCardId('all')
-    setMin('')
     setPage(0)
   }
   const pick = <T,>(set: (v: T) => void) => (v: T) => {
@@ -66,24 +63,16 @@ export default function Transactions() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat label="Card spending" value={m(spent)}>
-          {range.label}
-          {filtered && ' · filtered'}
-        </Stat>
-        <Stat label="Transactions" value={rows.length.toLocaleString()}>
-          {rows.length ? `${(rows.length / Math.max(1, new Set(rows.map((t) => t.date)).size)).toFixed(1)} per active day` : 'None in this range'}
-        </Stat>
-        <Stat label="Average purchase" value={rows.length ? m2(spent / rows.length) : '—'}>
-          Across the rows below
-        </Stat>
-        <Stat label="Largest purchase" value={largest ? m2(largest.amount) : '—'}>
-          {largest ? <span className="truncate">{largest.merchant}</span> : 'No purchases'}
-        </Stat>
-      </div>
+    <div className="flex flex-col gap-6">
+      <StatStrip
+        items={[
+          { label: 'Card spending', value: m(spent), note: `${range.label}${filtered ? ' · filtered' : ''}` },
+          { label: 'Transactions', value: rows.length.toLocaleString(), note: rows.length ? `${m2(spent / rows.length)} on average` : 'None in this range' },
+          { label: 'Largest purchase', value: largest ? m2(largest.amount) : '—', note: largest ? largest.merchant : 'No purchases' },
+        ]}
+      />
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
         <Panel
           flush
           className="xl:col-span-2"
@@ -95,8 +84,8 @@ export default function Transactions() {
             </Button>
           }
         >
-          <div className="grid grid-cols-2 gap-2 px-5 pb-4 md:grid-cols-4">
-            <div className="relative col-span-full">
+          <div className="grid grid-cols-2 gap-2 px-5 pb-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="relative col-span-full md:col-span-1">
               <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
               <input id="tx-search" className="field field-sm pl-9" placeholder="Search merchant or note" value={q} onChange={(e) => pick(setQ)(e.target.value)} />
             </div>
@@ -117,19 +106,6 @@ export default function Transactions() {
                 </option>
               ))}
             </select>
-            <select id="tx-filter-min" aria-label="Minimum amount" className="field field-sm" value={min} onChange={(e) => pick(setMin)(e.target.value)}>
-              <option value="">Any amount</option>
-              <option value="25">$25 and up</option>
-              <option value="100">$100 and up</option>
-              <option value="250">$250 and up</option>
-              <option value="500">$500 and up</option>
-            </select>
-            <select id="tx-sort" aria-label="Sort" className="field field-sm" value={sort} onChange={(e) => pick(setSort)(e.target.value as Sort)}>
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-              <option value="largest">Largest first</option>
-              <option value="smallest">Smallest first</option>
-            </select>
           </div>
 
           {visible.length ? (
@@ -141,8 +117,12 @@ export default function Transactions() {
                       <th className="px-5 pb-2 font-medium">Merchant</th>
                       <th className="px-3 pb-2 font-medium">Category</th>
                       <th className="px-3 pb-2 font-medium">Card</th>
-                      <th className="px-3 pb-2 font-medium">Date</th>
-                      <th className="px-5 pb-2 text-right font-medium">Amount</th>
+                      <th className="px-3 pb-2 font-medium" aria-sort={sort === 'newest' ? 'descending' : sort === 'oldest' ? 'ascending' : 'none'}>
+                        <SortButton label="Date" dir={sort === 'newest' ? 'down' : sort === 'oldest' ? 'up' : null} onClick={() => pick(setSort)(sort === 'newest' ? 'oldest' : 'newest')} />
+                      </th>
+                      <th className="px-5 pb-2 text-right font-medium" aria-sort={sort === 'largest' ? 'descending' : sort === 'smallest' ? 'ascending' : 'none'}>
+                        <SortButton label="Amount" dir={sort === 'largest' ? 'down' : sort === 'smallest' ? 'up' : null} onClick={() => pick(setSort)(sort === 'largest' ? 'smallest' : 'largest')} />
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -222,5 +202,16 @@ export default function Transactions() {
         </Panel>
       </div>
     </div>
+  )
+}
+
+/** A column header that sorts by its column; clicking again reverses the order. */
+function SortButton({ label, dir, onClick }: { label: string; dir: 'up' | 'down' | null; onClick: () => void }) {
+  const Icon = dir === 'up' ? ArrowUp : ArrowDown
+  return (
+    <button type="button" onClick={onClick} className={cn('press inline-flex items-center gap-1 rounded-md font-medium hover:text-fg', dir && 'text-fg')}>
+      {label}
+      <Icon size={12} className={dir ? 'opacity-100' : 'opacity-0'} />
+    </button>
   )
 }

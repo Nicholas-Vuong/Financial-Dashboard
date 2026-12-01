@@ -1,7 +1,7 @@
 import { CreditCard as CardIcon, Crown, Pencil, Plus, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { CardFace, CardSwatch } from '../components/CardFace'
-import { Badge, Button, Chip, Empty, IconButton, Panel, RankBars, Segmented, Stat, Toggle, cn } from '../components/ui'
+import { Badge, Button, Chip, Empty, IconButton, Panel, RankBars, StatStrip, Toggle, cn } from '../components/ui'
 import { CARD_CATALOG } from '../data/cardCatalog'
 import { cardAnnualValue, filterRange, returnRate, rewardAnalysis, total } from '../lib/analytics'
 import { lastMonths } from '../lib/dates'
@@ -10,7 +10,6 @@ import { CAT, REWARD, REWARD_CATEGORIES } from '../lib/meta'
 import { useMoney, usePeriod, useStore, useUI } from '../store'
 import type { CreditCard, RewardCategory } from '../types'
 
-type Scope = 'active' | 'wallet' | 'catalog'
 
 export default function Cards() {
   const { m, m2, hidden } = useMoney()
@@ -21,7 +20,7 @@ export default function Cards() {
   const transactions = useStore((s) => s.transactions)
   const toggle = useStore((s) => s.toggleCard)
 
-  const [scope, setScope] = useState<Scope>('active')
+  const [withCatalog, setWithCatalog] = useState(false)
   const [criteria, setCriteria] = useState<RewardCategory[]>([])
 
   const active = cards.filter((c) => c.active)
@@ -44,11 +43,10 @@ export default function Cards() {
   }, [transactions])
 
   const compared: (CreditCard & { external?: boolean })[] = useMemo(() => {
-    if (scope === 'active') return active
-    if (scope === 'wallet') return cards
+    if (!withCatalog) return active
     const owned = new Set(cards.map((c) => c.catalogId))
-    return [...cards, ...CARD_CATALOG.filter((c) => !owned.has(c.catalogId)).map((c) => ({ ...c, id: `catalog:${c.catalogId}`, last4: '', active: true, limit: 0, external: true }))]
-  }, [scope, cards, active])
+    return [...active, ...CARD_CATALOG.filter((c) => !owned.has(c.catalogId)).map((c) => ({ ...c, id: `catalog:${c.catalogId}`, last4: '', active: true, limit: 0, external: true }))]
+  }, [withCatalog, cards, active])
 
   const byMix = criteria.length === 0
   const ranked = useMemo(
@@ -74,30 +72,18 @@ export default function Cards() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat label="Active cards" value={`${active.length} of ${cards.length}`}>
-          Inactive cards are left out of recommendations
-        </Stat>
-        <Stat label="Annual fees" value={m(total(active, (c) => c.annualFee))}>
-          Across active cards, per year
-        </Stat>
-        <Stat label="Rewards earned" value={m2(earned)}>
-          Estimated · {range.label.toLowerCase()}
-        </Stat>
-        <Stat label="Left on the table" value={m2(Math.max(0, potential - earned))}>
-          {potential > earned ? 'If each purchase had gone on your best active card' : 'You used the best card every time'}
-        </Stat>
-      </div>
+    <div className="flex flex-col gap-6">
+      <StatStrip
+        items={[
+          { label: 'Active cards', value: `${active.length} of ${cards.length}`, note: `${m(total(active, (c) => c.annualFee))} a year in fees` },
+          { label: 'Rewards earned', value: m2(earned), note: `Estimated · ${range.label.toLowerCase()}` },
+          { label: 'Left on the table', value: m2(Math.max(0, potential - earned)), note: potential > earned ? 'If every purchase used your best card' : 'You used the best card every time' },
+        ]}
+      />
 
       <Panel
         title="Wallet"
         subtitle="Switch a card off when you stop using it. Its history stays."
-        action={
-          <Button size="sm" variant="primary" icon={Plus} onClick={() => open({ type: 'card' })}>
-            Add card
-          </Button>
-        }
       >
         <ul className="grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {cards.map((c) => {
@@ -144,8 +130,8 @@ export default function Cards() {
         </ul>
       </Panel>
 
-      <Panel title="Compare cards" subtitle="Pick what matters to you. With nothing picked, cards are ranked by your own last 12 months of spending.">
-        <div className="flex flex-col gap-5">
+      <Panel title="Compare cards" subtitle="Pick what matters to you, or rank by your own last 12 months of spending.">
+        <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center gap-2">
             <Chip active={byMix} icon={Sparkles} onClick={() => setCriteria([])}>
               My spending mix
@@ -155,13 +141,14 @@ export default function Cards() {
                 {r.label}
               </Chip>
             ))}
-            <div className="ml-auto">
-              <Segmented size="sm" label="Cards to compare" value={scope} onChange={setScope} options={[{ value: 'active', label: 'Active' }, { value: 'wallet', label: 'Whole wallet' }, { value: 'catalog', label: 'Wallet + catalog' }]} />
-            </div>
+            <label className="ml-auto flex items-center gap-2.5 text-[13px] text-fg-2">
+              Include cards I don’t have
+              <Toggle checked={withCatalog} onChange={setWithCatalog} label="Include cards I don’t have" />
+            </label>
           </div>
 
           {compared.length === 0 ? (
-            <p className="py-8 text-center text-[13px] text-fg-3">No active cards to compare. Activate one above or widen the comparison.</p>
+            <p className="py-8 text-center text-[13px] text-fg-3">No active cards to compare. Switch one on above.</p>
           ) : (
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
               <div>

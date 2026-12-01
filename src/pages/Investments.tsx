@@ -1,10 +1,9 @@
 import { Pencil, Plus, TrendingUp } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AXIS, CURSOR_LINE, ChartTip, GRID, SURFACE, TrendArea, X_AXIS, moneyTick, monthTick } from '../components/charts'
-import { Button, Chip, Delta, Empty, IconButton, Legend, Panel, Progress, SegBar, Segmented, Stat } from '../components/ui'
-import { delta, equity, netWorthSeries, total } from '../lib/analytics'
-import { lastMonths } from '../lib/dates'
+import { ChartPanel } from '../components/charts'
+import { Button, Chip, Delta, Empty, IconButton, Panel, Progress, SegBar, StatStrip } from '../components/ui'
+import { balanceAt, delta, equity, netWorthSeries, total } from '../lib/analytics'
+import { addDays, lastMonths, today } from '../lib/dates'
 import { pct } from '../lib/format'
 import { ACCOUNT_TYPES, ACCT } from '../lib/meta'
 import { useMoney, useStore, useUI } from '../store'
@@ -23,7 +22,6 @@ export default function Investments() {
   const open = useUI((u) => u.open)
   const accounts = useStore((s) => s.accounts)
   const [filter, setFilter] = useState('all')
-  const [view, setView] = useState<'stacked' | 'total'>('stacked')
 
   const types = FILTERS.find((f) => f.id === filter)!.types
   const shown = useMemo(() => (types ? accounts.filter((a) => types.includes(a.type)) : accounts), [accounts, types])
@@ -49,7 +47,7 @@ export default function Investments() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {FILTERS.map((f) => (
@@ -63,49 +61,25 @@ export default function Investments() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat label="Net value" value={m(net)}>
-          <Delta value={delta(net, prev)} suffix="since last month" />
-        </Stat>
-        <Stat label="12-month change" value={hidden ? '••••' : `${net - first >= 0 ? '+' : '−'}${m(Math.abs(net - first))}`}>
-          <Delta value={delta(net, first)} suffix="including contributions" />
-        </Stat>
-        <Stat label="Contributed this year" value={m(ytd)}>
-          {m(monthly)} going in each month
-        </Stat>
-        <Stat label="Assets and debt" value={m(value)}>
-          {debt > 0 ? `${m(debt)} owed against them` : 'No debt against these accounts'}
-        </Stat>
-      </div>
+      <StatStrip
+        items={[
+          { label: 'Net value', value: m(net), note: <Delta value={delta(net, prev)} suffix="since last month end" /> },
+          { label: '12-month change', value: hidden ? '••••' : `${net - first >= 0 ? '+' : '−'}${m(Math.abs(net - first))}`, note: <Delta value={delta(net, first)} suffix="including contributions" /> },
+          { label: 'Contributed this year', value: m(ytd), note: `${m(monthly)} going in each month` },
+        ]}
+      />
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <Panel
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <ChartPanel
+          id="investments-growth"
           className="xl:col-span-2"
           title="Growth"
-          subtitle="Equity by month, last 12 months"
-          action={<Segmented size="sm" label="Chart view" value={view} onChange={setView} options={[{ value: 'stacked', label: 'By type' }, { value: 'total', label: 'Total' }]} />}
-        >
-          {view === 'total' ? (
-            <TrendArea data={series} dataKey="total" name="Net value" height={290} />
-          ) : (
-            <>
-              <ResponsiveContainer width="100%" height={260}>
-                <AreaChart data={series} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-                  <CartesianGrid {...GRID} />
-                  <XAxis dataKey="month" {...X_AXIS} tickFormatter={monthTick} />
-                  <YAxis {...AXIS} width={52} tickFormatter={moneyTick(hidden)} />
-                  <Tooltip cursor={CURSOR_LINE} content={<ChartTip showTotal />} />
-                  {present.map((t) => (
-                    <Area key={t.id} type="monotone" dataKey={t.id} name={t.label} stackId="eq" stroke={SURFACE} strokeWidth={2} fill={t.color} fillOpacity={0.6} isAnimationActive={false} activeDot={false} />
-                  ))}
-                </AreaChart>
-              </ResponsiveContainer>
-              <div className="mt-3">
-                <Legend items={present.map((t) => ({ label: t.label, color: t.color }))} />
-              </div>
-            </>
-          )}
-        </Panel>
+          subtitle="Value minus debt at each month end, last 12 months"
+          defaultKind="line"
+          stacked
+          data={series}
+          series={present.map((t) => ({ key: t.id, label: t.label, color: t.color }))}
+        />
 
         <Panel title="Allocation" subtitle="Share of equity by account type">
           <div className="flex flex-col gap-4">
@@ -142,8 +116,8 @@ export default function Investments() {
 function AccountCard({ account: a, onEdit }: { account: InvestmentAccount; onEdit: () => void }) {
   const { m } = useMoney()
   const meta = ACCT[a.type]
-  const prev = a.history[a.history.length - 2]
-  const change = prev ? delta(equity(a), prev.value - prev.debt) : null
+  const before = balanceAt(a, addDays(today(), -30))
+  const change = before ? delta(equity(a), before.value - before.debt) : null
   return (
     <article className="panel flex flex-col gap-4 p-5">
       <header className="flex items-start gap-3">
@@ -162,7 +136,7 @@ function AccountCard({ account: a, onEdit }: { account: InvestmentAccount; onEdi
       <div>
         <p className="num font-display text-2xl font-semibold tracking-tight">{m(equity(a))}</p>
         <div className="mt-1">
-          <Delta value={change} suffix="since last month" />
+          <Delta value={change} suffix="in 30 days" />
         </div>
       </div>
       {a.debt > 0 && (

@@ -1,8 +1,7 @@
 import { Banknote, ChevronDown, Pencil, Plus } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AXIS, CURSOR_BAND, ChartTip, GRID, SURFACE, X_AXIS, moneyTick, monthTick } from '../components/charts'
-import { Badge, Button, Delta, Empty, IconButton, Legend, Panel, SegBar, Stat, cn } from '../components/ui'
+import { ChartPanel } from '../components/charts'
+import { Badge, Button, Delta, Empty, IconButton, Legend, Panel, SegBar, StatStrip, cn } from '../components/ui'
 import { delta, filterRange, total } from '../lib/analytics'
 import { fmtDateFull, monthKey, trendMonths } from '../lib/dates'
 import { pct } from '../lib/format'
@@ -13,7 +12,7 @@ import type { Paycheck } from '../types'
 type PartKey = (typeof INCOME_PARTS)[number]['key']
 
 export default function Income() {
-  const { m, m2, hidden } = useMoney()
+  const { m, m2 } = useMoney()
   const { range, prev } = usePeriod()
   const open = useUI((u) => u.open)
   const paychecks = useStore((s) => s.paychecks)
@@ -25,7 +24,6 @@ export default function Income() {
   const gross = sumOf(rows, 'gross')
   const net = sumOf(rows, 'net')
   const taxes = sumOf(rows, 'federalTax') + sumOf(rows, 'stateTax') + sumOf(rows, 'fica')
-  const retirement = sumOf(rows, 'retirement')
 
   const parts = INCOME_PARTS.map((p) => ({ key: p.key, label: p.label, color: p.color, value: sumOf(rows, p.key) }))
   const months = useMemo(() => trendMonths(range), [range])
@@ -49,39 +47,26 @@ export default function Income() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat label="Gross pay" value={m(gross)}>
-          <Delta value={delta(gross, sumOf(before, 'gross'))} suffix={prev.label} />
-        </Stat>
-        <Stat label="Take-home" value={m(net)}>
-          {gross > 0 ? `${pct(net / gross)} of gross` : 'No paychecks in range'}
-        </Stat>
-        <Stat label="Taxes withheld" value={m(taxes)}>
-          {gross > 0 ? `${pct(taxes / gross, 1)} effective rate` : '—'}
-        </Stat>
-        <Stat label="401(k) contributions" value={m(retirement)}>
-          {gross > 0 ? `${pct(retirement / gross, 1)} of gross, pre-tax` : '—'}
-        </Stat>
-      </div>
+    <div className="flex flex-col gap-6">
+      <StatStrip
+        items={[
+          { label: 'Gross pay', value: m(gross), note: <Delta value={delta(gross, sumOf(before, 'gross'))} suffix={prev.label} /> },
+          { label: 'Take-home', value: m(net), note: gross > 0 ? `${pct(net / gross)} of gross` : 'No paychecks in range' },
+          { label: 'Taxes withheld', value: m(taxes), note: gross > 0 ? `${pct(taxes / gross, 1)} effective rate` : '—' },
+        ]}
+      />
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <Panel className="xl:col-span-2" title="Where each paycheck goes" subtitle="Gross pay by month, split into take-home and withholdings">
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={monthly} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-              <CartesianGrid {...GRID} />
-              <XAxis dataKey="month" {...X_AXIS} tickFormatter={monthTick} />
-              <YAxis {...AXIS} width={52} tickFormatter={moneyTick(hidden)} />
-              <Tooltip cursor={CURSOR_BAND} content={<ChartTip showTotal />} />
-              {INCOME_PARTS.map((p, i) => (
-                <Bar key={p.key} dataKey={p.key} name={p.label} stackId="gross" fill={p.color} stroke={SURFACE} strokeWidth={2} maxBarSize={24} radius={i === INCOME_PARTS.length - 1 ? [4, 4, 0, 0] : 0} isAnimationActive={false} />
-              ))}
-            </BarChart>
-          </ResponsiveContainer>
-          <div className="mt-3">
-            <Legend items={INCOME_PARTS.map((p) => ({ label: p.label, color: p.color }))} />
-          </div>
-        </Panel>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <ChartPanel
+          id="income-monthly"
+          className="xl:col-span-2"
+          title="Where each paycheck goes"
+          subtitle="Gross pay by month, split into take-home and withholdings"
+          defaultKind="bar"
+          stacked
+          data={monthly}
+          series={INCOME_PARTS.map((p) => ({ key: p.key, label: p.label, color: p.color }))}
+        />
 
         <Panel title="Breakdown" subtitle={`${range.label} · ${rows.length} ${rows.length === 1 ? 'paycheck' : 'paychecks'}`}>
           {gross > 0 ? (

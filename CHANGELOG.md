@@ -6,4 +6,5 @@ Versions follow `MAJOR.MINOR.PATCH`: a minor bump for new features, a patch bump
 
 | Version | Date | Summary | Details |
 | --- | --- | --- | --- |
+| 0.2.0 | 2026-12-01 | Redesign: calmer layout, net worth chart tied to the date range with hover readout, bar/line switch on charts, budget ring chart | [0.2.0](docs/changes/0.2.0-redesign.md) |
 | 0.1.0 | 2026-12-01 | First draft of the dashboard: eight pages, sample data, browser-only storage | [0.1.0](docs/changes/0.1.0-first-draft.md) |
