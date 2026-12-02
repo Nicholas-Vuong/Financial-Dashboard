@@ -51,7 +51,7 @@ export function CardFace({ card, className, interactive }: { card: Pick<CreditCa
           rotateY: live ? rotateY : 0,
           background: theme.bg,
           color: theme.ink,
-          boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 18px 40px -22px rgb(124 77 255 / 0.7)',
+          boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 18px 40px -22px rgb(0 0 0 / 0.55)',
           transition: 'opacity 300ms ease, filter 300ms ease',
         }}
       >

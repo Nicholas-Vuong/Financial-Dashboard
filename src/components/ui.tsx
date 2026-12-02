@@ -47,8 +47,8 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    'text-white bg-[linear-gradient(135deg,#7c4dff,#a983ff)] shadow-[0_8px_24px_-10px_rgb(124_77_255/0.9),inset_0_1px_0_rgb(255_255_255/0.25)] hover:brightness-110 active:brightness-95',
-  secondary: 'text-fg bg-surface-2 border border-line hover:bg-surface-3 hover:border-[#37314f]',
+    'text-on-accent font-semibold bg-[linear-gradient(135deg,#b8935b,#d0af7c)] shadow-[0_8px_24px_-12px_rgb(195_160_106/0.5),inset_0_1px_0_rgb(255_255_255/0.28)] hover:brightness-105 active:brightness-95',
+  secondary: 'text-fg bg-well border border-line hover:bg-surface-2 hover:border-line-strong',
   ghost: 'text-fg-2 hover:text-fg hover:bg-white/5',
   danger: 'text-down bg-down/10 border border-down/25 hover:bg-down/15',
 }
@@ -158,7 +158,7 @@ export function Progress({ value, max, tone }: { value: number; max: number; ton
   const ratio = max > 0 ? value / max : 0
   const auto = ratio > 1 ? 'down' : ratio > 0.85 ? 'warn' : 'accent'
   const t = tone ?? auto
-  const fill = t === 'down' ? 'bg-down' : t === 'warn' ? 'bg-warn' : 'bg-[linear-gradient(90deg,#7c4dff,#b99bff)]'
+  const fill = t === 'down' ? 'bg-down' : t === 'warn' ? 'bg-warn' : 'bg-[linear-gradient(90deg,#b8935b,#d9bc8e)]'
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/7" role="progressbar" aria-valuenow={Math.round(ratio * 100)} aria-valuemin={0} aria-valuemax={100}>
       <div className={cn('bar-fill h-full w-full origin-left rounded-full transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]', fill)} style={{ transform: `scaleX(${clamp(ratio, 0, 1)})` }} />
@@ -203,11 +203,11 @@ export function Segmented<T extends string>({
   }, [index])
 
   return (
-    <div ref={root} role="radiogroup" aria-label={label} className="relative inline-flex max-w-full self-start overflow-x-auto rounded-[11px] border border-line bg-[#0b0a12] p-0.5">
+    <div ref={root} role="radiogroup" aria-label={label} className="relative inline-flex max-w-full self-start overflow-x-auto rounded-[11px] border border-line bg-well p-0.5">
       {pill && (
         <span
           aria-hidden
-          className={cn('slide-pill pointer-events-none absolute left-0 top-0.5 rounded-[9px] bg-surface-3 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]', size === 'sm' ? 'h-7' : 'h-8')}
+          className={cn('slide-pill pointer-events-none absolute left-0 top-0.5 rounded-[9px] bg-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.22)]', size === 'sm' ? 'h-7' : 'h-8')}
           style={{ width: pill.w, transform: `translateX(${pill.x}px)`, transition: moved ? 'transform 220ms var(--ease-in-out), width 220ms var(--ease-in-out)' : 'none' }}
         />
       )}
@@ -224,7 +224,7 @@ export function Segmented<T extends string>({
           className={cn(
             'relative whitespace-nowrap rounded-[9px] font-medium transition-colors duration-150',
             size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-[13px]',
-            o.value === value ? 'text-fg' : 'text-fg-3 hover:text-fg',
+            o.value === value ? 'text-on-accent' : 'text-fg-2 hover:text-fg',
           )}
         >
           {o.label}
@@ -242,11 +242,11 @@ export function Chip({ active, onClick, icon: Icon, children, dot }: { active?: 
       onClick={onClick}
       className={cn(
         'press inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-medium',
-        active ? 'border-accent/50 bg-accent/15 text-fg' : 'border-line bg-surface text-fg-2 hover:border-[#37314f] hover:text-fg',
+        active ? 'border-accent bg-accent text-on-accent' : 'border-line bg-well text-fg-2 hover:border-line-strong hover:text-fg',
       )}
     >
       {dot && <span className="h-2 w-2 rounded-full" style={{ background: dot }} />}
-      {Icon && <Icon size={14} className={active ? 'text-accent-soft' : 'text-fg-3'} />}
+      {Icon && <Icon size={14} className={active ? 'text-on-accent' : 'text-fg-3'} />}
       {children}
     </button>
   )
@@ -263,10 +263,10 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
       onClick={() => onChange(!checked)}
       className={cn(
         'relative h-6 w-11 shrink-0 rounded-full border transition-colors duration-150 disabled:opacity-40',
-        checked ? 'border-accent/60 bg-[linear-gradient(135deg,#7c4dff,#a983ff)]' : 'border-line bg-surface-3',
+        checked ? 'border-accent/60 bg-[linear-gradient(135deg,#b8935b,#d0af7c)]' : 'border-line-strong bg-well',
       )}
     >
-      <span className="knob absolute left-[3px] top-[3px] grid h-4 w-4 place-items-center rounded-full bg-white shadow transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]" style={{ transform: `translateX(${checked ? 20 : 0}px)` }}>
+      <span className="knob absolute left-[3px] top-[3px] grid h-4 w-4 place-items-center rounded-full bg-fg shadow transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]" style={{ transform: `translateX(${checked ? 20 : 0}px)` }}>
         {checked && <Check size={10} strokeWidth={3.5} className="text-accent-strong" />}
       </span>
     </button>
@@ -347,7 +347,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          'flex max-h-[92dvh] w-full flex-col rounded-t-3xl border border-line bg-surface shadow-[0_40px_120px_-20px_rgb(0_0_0/0.9),0_0_0_1px_rgb(157_123_255/0.08)] sm:rounded-3xl',
+          'flex max-h-[92dvh] w-full flex-col rounded-t-3xl border border-line bg-surface shadow-[0_40px_120px_-20px_rgb(0_0_0/0.9),0_0_0_1px_rgb(195_160_106/0.08)] sm:rounded-3xl',
           wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
         )}
         // The sheet rises by its own height; the dialog scales from the center, since it has no trigger to grow from.
@@ -480,7 +480,7 @@ export function RankBars({
   format,
   selected,
   onSelect,
-  color = 'linear-gradient(90deg,#7c4dff,#a983ff)',
+  color = 'linear-gradient(90deg,#b8935b,#d0af7c)',
 }: {
   rows: RankRow[]
   format: (n: number) => string

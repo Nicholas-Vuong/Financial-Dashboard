@@ -79,7 +79,7 @@ export default function Preferences() {
                 ['Cards', s.cards.length],
               ] as const
             ).map(([k, v]) => (
-              <div key={k} className="rounded-xl border border-line bg-[#0b0a12] px-3 py-2.5">
+              <div key={k} className="rounded-xl border border-line bg-well px-3 py-2.5">
                 <dt className="text-xs text-fg-3">{k}</dt>
                 <dd className="num font-display text-lg font-semibold">{v.toLocaleString()}</dd>
               </div>

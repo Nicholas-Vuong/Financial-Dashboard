@@ -6,12 +6,12 @@ import { Badge, Button, CategoryIcon, Delta, EASE_OUT, Panel, RankBars, StatStri
 import { byCategory, delta, equity, filterRange, monthlyFlow, netWorthDaily, outstandingBills, total } from '../lib/analytics'
 import { addDays, eachDay, fmtDate, lastMonths, relativeDay } from '../lib/dates'
 import { pct } from '../lib/format'
-import { CAT, SERIES } from '../lib/meta'
+import { CAT, PAIR } from '../lib/meta'
 import { useExpenses, useMoney, usePeriod, useStore } from '../store'
 
 const FLOW_SERIES = [
-  { key: 'income', label: 'Take-home', color: SERIES[0] },
-  { key: 'spending', label: 'Spending', color: SERIES[1] },
+  { key: 'income', label: 'Take-home', color: PAIR[0] },
+  { key: 'spending', label: 'Spending', color: PAIR[1] },
 ]
 
 export default function Overview() {

@@ -137,7 +137,7 @@ function TransactionForm({ item }: { item?: Transaction }) {
           <input id="tx-note" className="field" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         </Field>
       </Row>
-      <div className="flex items-center justify-between rounded-xl border border-line bg-[#0b0a12] px-3 py-2.5">
+      <div className="flex items-center justify-between rounded-xl border border-line bg-well px-3 py-2.5">
         <div>
           <p className="text-[13px] font-medium">This is a refund</p>
           <p className="text-xs text-fg-3">Refunds reduce spending in their category.</p>
@@ -305,11 +305,11 @@ function BillForm({ item }: { item?: Bill }) {
         )}
       </Row>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="flex items-center justify-between rounded-xl border border-line bg-[#0b0a12] px-3 py-2.5">
+        <div className="flex items-center justify-between rounded-xl border border-line bg-well px-3 py-2.5">
           <span className="text-[13px] font-medium">Autopay</span>
           <Toggle checked={f.autopay} onChange={(autopay) => setF({ ...f, autopay })} label="Autopay" />
         </div>
-        <div className="flex items-center justify-between rounded-xl border border-line bg-[#0b0a12] px-3 py-2.5">
+        <div className="flex items-center justify-between rounded-xl border border-line bg-well px-3 py-2.5">
           <span className="text-[13px] font-medium">Active</span>
           <Toggle checked={f.active} onChange={(active) => setF({ ...f, active })} label="Active" />
         </div>
@@ -357,7 +357,7 @@ function AccountForm({ item }: { item?: InvestmentAccount }) {
               onClick={() => setF({ ...f, type: t.id })}
               className={cn(
                 'flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-[13px] font-medium transition',
-                f.type === t.id ? 'border-accent/50 bg-accent/12 text-fg' : 'border-line bg-[#0b0a12] text-fg-2 hover:border-[#37314f]',
+                f.type === t.id ? 'border-accent/50 bg-accent/12 text-fg' : 'border-line bg-well text-fg-2 hover:border-line-strong',
               )}
             >
               <t.icon size={15} className={f.type === t.id ? 'text-accent-soft' : 'text-fg-3'} />
@@ -430,7 +430,7 @@ function CardForm({ item }: { item?: CreditCard }) {
       <FormModal title="Add a card" subtitle="Pick a known card to prefill its earn rates, or start from scratch." onSubmit={() => {}} wide>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {CARD_CATALOG.map((c) => (
-            <button key={c.catalogId} type="button" onClick={() => choose(c)} className="press flex items-center gap-3 rounded-xl border border-line bg-[#0b0a12] p-3 text-left hover:border-accent/50 hover:bg-accent/6">
+            <button key={c.catalogId} type="button" onClick={() => choose(c)} className="press flex items-center gap-3 rounded-xl border border-line bg-well p-3 text-left hover:border-accent/50 hover:bg-accent/6">
               <span className="h-9 w-14 shrink-0 rounded-md shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]" style={{ background: CARD_THEMES[c.theme].bg }} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-medium">
@@ -443,7 +443,7 @@ function CardForm({ item }: { item?: CreditCard }) {
               {ownedIds.has(c.catalogId) && <span className="text-[11px] text-fg-3">In wallet</span>}
             </button>
           ))}
-          <button type="button" onClick={() => choose(BLANK_CARD)} className="press flex items-center gap-3 rounded-xl border border-dashed border-[#37314f] p-3 text-left hover:border-accent/60 hover:bg-accent/6">
+          <button type="button" onClick={() => choose(BLANK_CARD)} className="press flex items-center gap-3 rounded-xl border border-dashed border-line-strong p-3 text-left hover:border-accent/60 hover:bg-accent/6">
             <span className="grid h-9 w-14 shrink-0 place-items-center rounded-md bg-white/5 text-fg-2">
               <Plus size={16} />
             </span>

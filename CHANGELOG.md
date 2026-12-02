@@ -6,6 +6,7 @@ Versions follow `MAJOR.MINOR.PATCH`: a minor bump for new features, a patch bump
 
 | Version | Date | Summary | Details |
 | --- | --- | --- | --- |
+| 0.5.0 | 2026-12-02 | New color theme: navy, gold, muted blue and cream, replacing black and purple | [0.5.0](docs/changes/0.5.0-theme.md) |
 | 0.4.0 | 2026-12-01 | Chart views: a clean total, each series as its own graph, or a lighter combined view | [0.4.0](docs/changes/0.4.0-chart-views.md) |
 | 0.3.0 | 2026-12-01 | Motion and interaction polish from the design-engineering skill: dialogs and menus that leave as well as enter, draggable phone sheet, hold-to-confirm, card tilt, list transitions | [0.3.0](docs/changes/0.3.0-motion.md) |
 | 0.2.0 | 2026-12-01 | Redesign: calmer layout, net worth chart tied to the date range with hover readout, bar/line switch on charts, budget ring chart | [0.2.0](docs/changes/0.2.0-redesign.md) |

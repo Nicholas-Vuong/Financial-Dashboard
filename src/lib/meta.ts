@@ -26,12 +26,16 @@ import type { AccountType, CategoryId, RewardCategory } from '../types'
 
 /**
  * Categorical chart colors. The order is the colorblind-safety mechanism: this
- * sequence passes the adjacent-pair checks on the dark chart surface (#110f1a).
+ * sequence passes the adjacent-pair checks on the chart surface (#1f2530).
  * Colors follow the entity (a category keeps its hue under any filter); entities
  * past the eighth slot fold into a neutral "everything else".
  */
-export const SERIES = ['#9d7bff', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#338ced', '#eb6263'] as const
-export const SERIES_OTHER = '#5a5570'
+export const SERIES = ['#bf9143', '#b76fd0', '#5fa85a', '#5f8fe0', '#d9668a', '#9182e0', '#2fa898', '#dd7250'] as const
+export const SERIES_OTHER = '#4c5974'
+/** The exact brand gold, for a chart that plots one thing. */
+export const GOLD = '#c3a06a'
+/** Two-series comparisons (take-home vs spending, assets vs debt): gold against blue. */
+export const PAIR = [SERIES[0], SERIES[3]] as const
 
 export interface CategoryMeta {
   id: CategoryId
@@ -116,10 +120,10 @@ export const NAV_ICON = { Wallet }
 
 /** Card-face gradients. Deliberately abstract: no issuer artwork. */
 export const CARD_THEMES = [
-  { name: 'Amethyst', bg: 'linear-gradient(135deg,#7c4dff 0%,#b38bff 55%,#e3d5ff 130%)', ink: '#ffffff' },
-  { name: 'Obsidian', bg: 'linear-gradient(135deg,#2a2440 0%,#15121f 60%,#0a0811 100%)', ink: '#e9e4ff' },
-  { name: 'Ultraviolet', bg: 'linear-gradient(135deg,#2e1065 0%,#5b21b6 55%,#8b5cf6 120%)', ink: '#ffffff' },
-  { name: 'Orchid', bg: 'linear-gradient(135deg,#6d28d9 0%,#c026d3 70%,#f0abfc 140%)', ink: '#ffffff' },
-  { name: 'Midnight', bg: 'linear-gradient(135deg,#0f0a2a 0%,#1e1b4b 50%,#4338ca 130%)', ink: '#e0e7ff' },
-  { name: 'Lilac', bg: 'linear-gradient(135deg,#d8ccff 0%,#b9a4ff 60%,#8f6bff 120%)', ink: '#170f33' },
+  { name: 'Gold', bg: 'linear-gradient(135deg,#a8854f 0%,#c3a06a 50%,#e6d3ad 125%)', ink: '#1a1f28' },
+  { name: 'Midnight', bg: 'linear-gradient(135deg,#343d4f 0%,#1f2530 55%,#12161c 100%)', ink: '#cdcdb6' },
+  { name: 'Slate', bg: 'linear-gradient(135deg,#333d52 0%,#4c5974 55%,#7b89a6 125%)', ink: '#f1efe0' },
+  { name: 'Bronze', bg: 'linear-gradient(135deg,#5b4424 0%,#8f6f3f 55%,#c3a06a 125%)', ink: '#fbf5e6' },
+  { name: 'Ink', bg: 'linear-gradient(135deg,#10151c 0%,#232c3d 50%,#4c5974 135%)', ink: '#dfe4ee' },
+  { name: 'Cream', bg: 'linear-gradient(135deg,#e9e7d6 0%,#cdcdb6 60%,#a9a98f 125%)', ink: '#1a1f28' },
 ]

@@ -5,7 +5,7 @@ import { CategoryIcon, Delta, Panel, RankBars, Segmented, StatStrip } from '../c
 import { SERIES_CATEGORIES, byCategory, byKey, delta, filterRange, monthlyByCategory, monthlyFlow, netWorthSeries, returnRate, total } from '../lib/analytics'
 import { addDays, daysBetween, lastMonths, monthKey, monthLabel, trendMonths, weekday } from '../lib/dates'
 import { pct } from '../lib/format'
-import { ACCOUNT_TYPES, CAT, CATEGORIES, SERIES, SERIES_OTHER } from '../lib/meta'
+import { ACCOUNT_TYPES, CAT, CATEGORIES, GOLD, PAIR, SERIES, SERIES_OTHER } from '../lib/meta'
 import { useExpenses, useMoney, usePeriod, useStore } from '../store'
 import type { CategoryId } from '../types'
 
@@ -118,7 +118,7 @@ function Spending() {
           xKey="day"
           xFormat={(v) => v}
           labelFormat={(l) => `${l} average`}
-          series={[{ key: 'value', label: 'Card spending', color: SERIES[0] }]}
+          series={[{ key: 'value', label: 'Card spending', color: GOLD }]}
           yWidth={44}
         />
       </div>
@@ -204,8 +204,8 @@ function CashFlow() {
           defaultKind="bar"
           data={flow as unknown as Row[]}
           series={[
-            { key: 'income', label: 'Take-home', color: SERIES[0] },
-            { key: 'spending', label: 'Spending', color: SERIES[1] },
+            { key: 'income', label: 'Take-home', color: PAIR[0] },
+            { key: 'spending', label: 'Spending', color: PAIR[1] },
           ]}
         />
         <ChartPanel
@@ -214,7 +214,7 @@ function CashFlow() {
           subtitle="Share of take-home kept each month"
           defaultKind="line"
           data={rateData}
-          series={[{ key: 'rate', label: 'Savings rate', color: SERIES[0] }]}
+          series={[{ key: 'rate', label: 'Savings rate', color: GOLD }]}
           yFormat={(v) => `${v}%`}
           valueFormat={(v) => `${v.toFixed(1)}%`}
           yWidth={40}
@@ -270,8 +270,8 @@ function NetWorth() {
           defaultKind="line"
           data={plotted}
           series={[
-            { key: 'assets', label: 'Assets', color: SERIES[0] },
-            { key: 'debt', label: 'Debt', color: SERIES[1] },
+            { key: 'assets', label: 'Assets', color: PAIR[0] },
+            { key: 'debt', label: 'Debt', color: PAIR[1] },
           ]}
         />
       </div>

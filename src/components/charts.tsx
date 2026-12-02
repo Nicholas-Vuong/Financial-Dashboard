@@ -3,17 +3,18 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { fmtDate, fmtDateFull, monthLabel, monthShort } from '../lib/dates'
 import { moneyCompact, pct } from '../lib/format'
+import { GOLD } from '../lib/meta'
 import { useMoney, useStore } from '../store'
 import type { ChartKind, ChartView } from '../types'
 import { Panel, Segmented, cn } from './ui'
 
 /** Shared chart chrome: hairline solid grid, recessive axes, ink-colored text. */
-export const GRID = { stroke: '#211d30', vertical: false } as const
-export const AXIS = { tickLine: false, axisLine: false, tick: { fill: '#857f9e', fontSize: 11 } } as const
-export const X_AXIS = { ...AXIS, axisLine: { stroke: '#2e2942' }, tickMargin: 8 } as const
-export const CURSOR_LINE = { stroke: '#4a4366', strokeWidth: 1 } as const
-export const CURSOR_BAND = { fill: 'rgb(157 123 255 / 0.07)', stroke: 'none' } as const
-export const SURFACE = '#110f1a'
+export const GRID = { stroke: '#2a313d', vertical: false } as const
+export const AXIS = { tickLine: false, axisLine: false, tick: { fill: '#7b89a6', fontSize: 11 } } as const
+export const X_AXIS = { ...AXIS, axisLine: { stroke: '#353e4c' }, tickMargin: 8 } as const
+export const CURSOR_LINE = { stroke: '#55617a', strokeWidth: 1 } as const
+export const CURSOR_BAND = { fill: 'rgb(195 160 106 / 0.07)', stroke: 'none' } as const
+export const SURFACE = '#1f2530'
 
 export const monthTick = (m: string) => monthShort(m)
 export const moneyTick = (hidden: boolean) => (v: number) => (hidden ? '' : moneyCompact(v))
@@ -51,7 +52,7 @@ export function ChartTip({
   const rows = payload.filter((p) => typeof p.value === 'number' && p.value !== 0)
   const total = rows.reduce((a, p) => a + (p.value ?? 0), 0)
   return (
-    <div className="min-w-40 rounded-xl border border-line bg-[#0b0a12]/95 px-3 py-2.5 shadow-[0_18px_50px_-12px_rgb(0_0_0/0.9)] backdrop-blur">
+    <div className="min-w-40 rounded-xl border border-line bg-well/95 px-3 py-2.5 shadow-[0_18px_50px_-12px_rgb(0_0_0/0.9)] backdrop-blur">
       <div className="mb-1.5 text-xs font-medium text-fg-2">{label !== undefined ? labelFormat(label) : ''}</div>
       <ul className="flex flex-col gap-1">
         {rows.map((p) => (
@@ -241,7 +242,7 @@ export function KindToggle({ value, onChange }: { value: ChartKind; onChange: (k
     { kind: 'line' as const, label: 'Line chart', Icon: ChartLine },
   ]
   return (
-    <div role="radiogroup" aria-label="Chart type" className="inline-flex rounded-[10px] border border-line bg-[#0b0a12] p-0.5">
+    <div role="radiogroup" aria-label="Chart type" className="inline-flex rounded-[10px] border border-line bg-well p-0.5">
       {opts.map(({ kind, label, Icon }) => (
         <button
           key={kind}
@@ -251,7 +252,7 @@ export function KindToggle({ value, onChange }: { value: ChartKind; onChange: (k
           aria-label={label}
           title={label}
           onClick={() => onChange(kind)}
-          className={cn('press grid h-7 w-8 place-items-center rounded-lg', value === kind ? 'bg-surface-3 text-fg' : 'text-fg-3 hover:text-fg')}
+          className={cn('press grid h-7 w-8 place-items-center rounded-lg', value === kind ? 'bg-accent text-on-accent' : 'text-fg-3 hover:text-fg')}
         >
           <Icon size={15} />
         </button>
@@ -267,7 +268,7 @@ export function useChartView(id: string, fallback: ChartView): [ChartView, (v: C
   return [view, (v) => set(id, v)]
 }
 
-const TOTAL_COLOR = '#9d7bff'
+const TOTAL_COLOR = GOLD
 const num = (v: unknown) => (typeof v === 'number' ? v : 0)
 
 type ChartPanelProps = Omit<SeriesChartProps, 'kind' | 'highlight'> & {
@@ -438,7 +439,7 @@ function MiniChart({
     onMouseLeave: () => setAt(null),
   }
   return (
-    <button type="button" onClick={onOpen} aria-label={`Enlarge ${s.label}`} className="press block w-full rounded-xl border border-line bg-[#0b0a12]/70 p-3 text-left hover:border-[#3a3454]">
+    <button type="button" onClick={onOpen} aria-label={`Enlarge ${s.label}`} className="press block w-full rounded-xl border border-line bg-well/70 p-3 text-left hover:border-line-strong">
       <span className="flex items-baseline justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2 text-[13px] text-fg-2">
           <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: s.color }} />
@@ -467,7 +468,7 @@ function MiniChart({
               <XAxis dataKey={xKey} hide />
               <YAxis hide domain={fromZero ? [0, 'auto'] : ['dataMin', 'dataMax']} padding={fromZero ? undefined : { top: 4, bottom: 4 }} />
               <Tooltip isAnimationActive={false} cursor={CURSOR_LINE} content={() => null} />
-              <Area type="monotone" dataKey={s.key} stroke={s.color} strokeWidth={2} strokeLinecap="round" fill={`url(#${gid})`} isAnimationActive={false} dot={false} activeDot={{ r: 3.5, fill: s.color, stroke: '#0b0a12', strokeWidth: 2 }} />
+              <Area type="monotone" dataKey={s.key} stroke={s.color} strokeWidth={2} strokeLinecap="round" fill={`url(#${gid})`} isAnimationActive={false} dot={false} activeDot={{ r: 3.5, fill: s.color, stroke: '#151a22', strokeWidth: 2 }} />
             </AreaChart>
           )}
         </ResponsiveContainer>
@@ -483,7 +484,7 @@ export function NetWorthChart({ data, height = 220 }: { data: { date: string; to
   const { m, hidden } = useMoney()
   const base = data[0]?.total ?? 0
   const last = data.length - 1
-  const color = '#c9b8ff'
+  const color = GOLD
   return (
     <div>
       <ResponsiveContainer width="100%" height={height}>
@@ -504,7 +505,7 @@ export function NetWorthChart({ data, height = 220 }: { data: { date: string; to
               if (!active || !row) return null
               const change = row.total - base
               return (
-                <div className="rounded-xl border border-white/15 bg-[#0b0a12]/95 px-3 py-2 shadow-[0_18px_50px_-12px_rgb(0_0_0/0.9)] backdrop-blur">
+                <div className="rounded-xl border border-white/15 bg-well/95 px-3 py-2 shadow-[0_18px_50px_-12px_rgb(0_0_0/0.9)] backdrop-blur">
                   <p className="text-xs text-fg-2">{fmtDateFull(row.date)}</p>
                   <p className="num font-display text-lg font-semibold text-fg">{m(row.total)}</p>
                   {!hidden && row.date !== data[0].date && (
@@ -526,9 +527,9 @@ export function NetWorthChart({ data, height = 220 }: { data: { date: string; to
             strokeLinejoin="round"
             fill="url(#wash-networth)"
             isAnimationActive={false}
-            activeDot={{ r: 5, fill: color, stroke: '#150e30', strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: color, stroke: '#1f2530', strokeWidth: 2 }}
             dot={(p: { cx?: number; cy?: number; index?: number }) =>
-              p.index === last && p.cx != null && p.cy != null ? <circle key="end" cx={p.cx} cy={p.cy} r={4.5} fill={color} stroke="#150e30" strokeWidth={2} /> : <g key={`d${p.index}`} />
+              p.index === last && p.cx != null && p.cy != null ? <circle key="end" cx={p.cx} cy={p.cy} r={4.5} fill={color} stroke="#1f2530" strokeWidth={2} /> : <g key={`d${p.index}`} />
             }
           />
         </AreaChart>

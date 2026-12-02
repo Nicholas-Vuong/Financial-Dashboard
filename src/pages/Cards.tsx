@@ -119,7 +119,7 @@ export default function Cards() {
             <button
               type="button"
               onClick={() => open({ type: 'card' })}
-              className="press flex aspect-[1.586] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#37314f] text-[13px] font-medium text-fg-2 hover:border-accent/60 hover:bg-accent/6 hover:text-fg"
+              className="press flex aspect-[1.586] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line-strong text-[13px] font-medium text-fg-2 hover:border-accent/60 hover:bg-accent/6 hover:text-fg"
             >
               <span className="grid h-9 w-9 place-items-center rounded-full bg-accent/12 text-accent-soft">
                 <Plus size={18} />
@@ -209,7 +209,7 @@ export default function Cards() {
                                 <span
                                   title={`${card.name} · ${r.label}: ${rate(card.rates[r.id], card.rewardUnit)} ≈ ${pct(ret, 1)} back`}
                                   className={cn('num flex h-9 items-center justify-center rounded-lg font-medium', best && 'ring-1 ring-inset ring-accent-soft/70')}
-                                  style={{ background: `rgb(157 123 255 / ${(0.05 + 0.5 * (ret / maxReturn)).toFixed(3)})` }}
+                                  style={{ background: `rgb(195 160 106 / ${(0.05 + 0.5 * (ret / maxReturn)).toFixed(3)})` }}
                                 >
                                   {rate(card.rates[r.id], card.rewardUnit)}
                                 </span>

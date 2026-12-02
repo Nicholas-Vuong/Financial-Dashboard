@@ -78,7 +78,7 @@ function Sidebar({ current, onNavigate }: { current: string; onNavigate?: () => 
   return (
     <div className="flex h-full flex-col gap-6 px-3 py-5">
       <a href="#overview" onClick={onNavigate} className="flex items-center gap-2.5 px-2">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[linear-gradient(135deg,#7c4dff,#c9b8ff)] text-white shadow-[0_8px_24px_-8px_rgb(124_77_255/0.9)]">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[linear-gradient(135deg,#b8935b,#dcc79e)] text-on-accent shadow-[0_8px_24px_-8px_rgb(195_160_106/0.45)]">
           <Gem size={18} strokeWidth={2.2} />
         </span>
         <span className="font-display text-[17px] font-semibold tracking-tight">Amethyst</span>
@@ -93,7 +93,7 @@ function Sidebar({ current, onNavigate }: { current: string; onNavigate?: () => 
                   href={`#${r.id}`}
                   onClick={onNavigate}
                   aria-current={active ? 'page' : undefined}
-                  className={cn('press flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium', active ? 'bg-accent/12 text-fg shadow-[inset_0_0_0_1px_rgb(157_123_255/0.22)]' : 'text-fg-2 hover:bg-white/4 hover:text-fg')}
+                  className={cn('press flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium', active ? 'bg-accent/12 text-fg shadow-[inset_0_0_0_1px_rgb(195_160_106/0.22)]' : 'text-fg-2 hover:bg-white/4 hover:text-fg')}
                 >
                   <r.icon size={17} className={active ? 'text-accent-soft' : 'text-fg-3'} />
                   {r.label}
@@ -107,9 +107,9 @@ function Sidebar({ current, onNavigate }: { current: string; onNavigate?: () => 
         href="#preferences"
         onClick={onNavigate}
         aria-current={current === 'preferences' ? 'page' : undefined}
-        className={cn('press flex items-center gap-3 rounded-2xl border bg-surface p-3', current === 'preferences' ? 'border-accent/40' : 'border-line hover:border-[#37314f]')}
+        className={cn('press flex items-center gap-3 rounded-2xl border bg-surface p-3', current === 'preferences' ? 'border-accent/40' : 'border-line hover:border-line-strong')}
       >
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-deep text-xs font-semibold text-accent-soft">{initials || '··'}</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold text-fg">{initials || '··'}</span>
         <span className="min-w-0">
           <span className="block truncate text-[13px] font-medium">{name || 'Your profile'}</span>
           <span className="block truncate text-xs text-fg-3">{isDemo ? 'Sample data' : 'Preferences'}</span>
@@ -220,7 +220,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div className="app-bg h-full overflow-hidden">
         <div className="shell flex h-full" data-pushed={modalOpen}>
-          <aside className="hidden w-60 shrink-0 border-r border-line-soft bg-black/25 lg:block">
+          <aside className="hidden w-60 shrink-0 border-r border-line-soft bg-black/15 lg:block">
             <Sidebar current={route.id} />
           </aside>
 

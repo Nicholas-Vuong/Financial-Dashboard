@@ -107,7 +107,7 @@ export default function Bills() {
         <Panel title="Calendar" subtitle="Days with a bill due">
           <Calendar month={month} occurrences={occurrences} now={now} />
           <div className="mt-4">
-            <Legend items={[{ label: 'Due', color: '#9d7bff' }, { label: 'Paid', color: '#5a5570' }, { label: 'Overdue', color: '#ff7088' }]} />
+            <Legend items={[{ label: 'Due', color: '#c3a06a' }, { label: 'Paid', color: '#4c5974' }, { label: 'Overdue', color: '#e5757f' }]} />
           </div>
         </Panel>
       </div>
@@ -191,7 +191,7 @@ function Calendar({ month, occurrences, now }: { month: string; occurrences: Bil
             <span className="num leading-none">{d}</span>
             <span className="flex h-1.5 gap-0.5">
               {os.slice(0, 3).map((o) => (
-                <span key={o.bill.id} className="h-1.5 w-1.5 rounded-full" style={{ background: o.status === 'paid' ? '#5a5570' : o.status === 'overdue' ? '#ff7088' : '#9d7bff' }} />
+                <span key={o.bill.id} className="h-1.5 w-1.5 rounded-full" style={{ background: o.status === 'paid' ? '#4c5974' : o.status === 'overdue' ? '#e5757f' : '#c3a06a' }} />
               ))}
             </span>
           </div>
